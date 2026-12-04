@@ -176,6 +176,7 @@ button.mini.ghost{background:transparent;color:var(--muted);box-shadow:inset 0 0
 .today{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;color:var(--ink2)}
 .today b{color:var(--ink)}
 .today small{font-size:12px;color:var(--muted)}
+.today b.money{color:var(--earth)}
 .today .ring{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--seal),var(--b) calc(var(--v)*1%),var(--soft) 0)}
 .today .ring span{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--at);font:800 24px/1 var(--num)}
 .blk dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
@@ -1049,7 +1050,15 @@ function dayFortune(o,date){
   const tip=DAYTIP[tcat][pick(DAYTIP[tcat].length)], yi=take(DAYYI[tcat],3).join("、"), ji=take(DAYJI[tcat],2).join("、");
   const colors=o.xi.flatMap(i=>LUCK[i][0].split("、")), color=colors[pick(colors.length)];
   const nums=o.xi.flatMap(i=>HETU[i]), num=nums[pick(nums.length)];
-  return {love,tcat,tip,yi,ji,color,colorHex:COLORHEX[color]||"#888",num,rel:DAYREL[tr]||"",label:`${date.getMonth()+1}月${date.getDate()}日 · ${GAN[td[0]]}${ZHI[td[1]]}日`};
+  const ss=shishen(o.P[2][0],td[0]), cai=(de+2)%5, zr=zrel(td[1],o.P[2][1]), why=[];
+  let money=60+[-10,10,18,2,-4][tcat];
+  why.push(["天干是你的"+ss+"，比劫夺财，容易破费、和人争","天干是你的"+ss+"，食伤生财，靠本事挣钱比较顺","天干是你的"+ss+"，财星当值","天干是你的"+ss+"，压力和责任多，财运平平","天干是你的"+ss+"，利学习休息，不主财"][tcat]);
+  if(ZEL[td[1]]===cai){money+=6; why.push("地支带财");}
+  if(o.xi.includes(el(td[0]))||o.xi.includes(ZEL[td[1]])){money+=6; why.push("带你的喜用");}
+  const zp={he:6,san:4,chong:-10,hai:-6}[zr.main]||0, xp=(zr.xing?-4:0)+(zr.po?-3:0);
+  if(zp||xp){money+=zp+xp; why.push("和你的夫妻宫"+zlabel(zr));}
+  money=Math.max(30,Math.min(99,money));
+  return {love,money,moneyWhy:why.join("；"),tcat,tip,yi,ji,color,colorHex:COLORHEX[color]||"#888",num,rel:DAYREL[tr]||"",label:`${date.getMonth()+1}月${date.getDate()}日 · ${GAN[td[0]]}${ZHI[td[1]]}日`};
 }
 function selfReading(o,gender){
   const dm=o.P[2][0], de=el(dm);
@@ -1088,7 +1097,7 @@ function selfReading(o,gender){
   const fort=dayFortune(o,new Date());
   const week=[0,1,2,3,4,5,6].map(i=>{const t=new Date(); t.setDate(t.getDate()+i); return {t,f:i?dayFortune(o,t):fort};});
   const bestDay=week.reduce((a,b)=>b.f.love>a.f.love?b:a);
-  const today=`<div class="today"><div class="ring" style="--v:${fort.love}"><span>${fort.love}</span></div><div><b>今日恋爱指数</b> <small>${fort.label}</small><br>${fort.tip}。${fort.rel?`<br><small>${fort.rel}。</small>`:""}</div><div class="yj"><span><b class="good">宜</b>${fort.yi}</span><span><b class="bad">忌</b>${fort.ji}</span><span><b>幸运色</b><i class="swatch" style="background:${fort.colorHex}"></i>${fort.color}</span><span><b>幸运数字</b>${fort.num}</span></div></div>
+  const today=`<div class="today"><div class="ring" style="--v:${fort.love}"><span>${fort.love}</span></div><div><b>今日恋爱指数</b> <small>${fort.label}</small><br>${fort.tip}。${fort.rel?`<br><small>${fort.rel}。</small>`:""}<br><small><b class="money">今日财运 ${fort.money}</b>：${fort.moneyWhy}。</small></div><div class="yj"><span><b class="good">宜</b>${fort.yi}</span><span><b class="bad">忌</b>${fort.ji}</span><span><b>幸运色</b><i class="swatch" style="background:${fort.colorHex}"></i>${fort.color}</span><span><b>幸运数字</b>${fort.num}</span></div></div>
   <div class="week" role="img" aria-label="接下来 7 天的恋爱指数">${week.map((x,i)=>`<div class="${x===bestDay?"best":""}"><span>${x.f.love}</span><i style="height:${8+x.f.love-35}px"></i><small>${i?WEEKDAY[x.t.getDay()]:"今天"}</small></div>`).join("")}</div>
   <p class="note">接下来 7 天里恋爱指数最高的是${bestDay===week[0]?"今天":`${WEEKDAY[bestDay.t.getDay()]}（${bestDay.t.getMonth()+1}月${bestDay.t.getDate()}日）`}，适合约会或表白。</p>`;
   const hero=`<div class="hero"><small class="meta">你的恋爱人格</small><div class="lbl">${persona(o)}</div><div class="one">${GAN[dm]}${WX[de]}日主，${o.strength}，喜${o.xi.map(i=>WX[i]).join("")}；太阳${XZ[sun]}、月亮${XZ[moon]}。${MINE[sun%4]}。</div><q>${LOVELINE[dm]}</q></div>`;
