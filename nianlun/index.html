@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>赤色年轮 · 政治沙盘</title>
+<meta name="claude:search" content="以1966年起的中国政治史为背景的回合制政治战略模拟游戏。玩家创建一名党员干部，每年阅读机密档案式的年度报告，处理历史事件，用行动点进行人事、表态、治理与联络，在风向、风险与晋升之间权衡。界面像红头文件与档案袋，含人物档案、国际关系、历史对照与存档。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 严肃、克制，像一份油印的机密年度卷宗
+   IDEA: 红头文件放在铁皮档案柜上，每年翻开一份
+   PICTURE: 每年的红色大字文头、印章与数据条，构成游戏主体
+   COLOUR and TYPE: 档案柜墨绿为底，白纸黑字，朱红作唯一强调；宋体标题配系统黑体正文
+   LAYOUT: 宽屏时左侧是年度卷宗，右侧是属性面板；窄屏时上下堆叠 */
+:root{color-scheme:light dark;
+--desk:light-dark(#3f5047,#121815);--desk2:light-dark(#33433a,#0c110e);
+--paper:light-dark(#fcfbf7,#1e2421);--paper2:light-dark(#f2f0e8,#262d29);
+--ink:light-dark(#1d1c19,#ebe8de);--ink2:light-dark(#57534b,#aaa69a);
+--line:light-dark(#dedad0,#38403b);--red:light-dark(#b8231a,#f0594b);--redbg:light-dark(#fbeceA,#3a1d1a);
+--ok:light-dark(#3f6b2a,#9fca7c);--warn:light-dark(#9a6510,#e6b45a);
+--serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--desk2);color:#f3efe4;padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;box-shadow:0 2px 10px #0004}
+.brand{font:900 20px/1.1 var(--serif);letter-spacing:.08em}
+.brand small{display:block;font:500 12px var(--sans);letter-spacing:0;opacity:.7}
+.yr{font:900 18px var(--serif);color:#ffb3a8}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:1px solid #ffffff30;color:#f3efe4;border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.tabs button.on{background:#f3efe4;color:#1d1c19}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(3vw,10px) 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.wrap.two{grid-template-columns:minmax(0,1fr) 320px}.side{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 90px);overflow:auto}}
+.doc{background:var(--paper);border-radius:4px;padding:clamp(18px,4vw,48px);box-shadow:0 1px 0 #0002,0 14px 40px #0005}
+.side{background:var(--paper);border-radius:4px;padding:18px;box-shadow:0 14px 40px #0004}
+.head{text-align:center;border-bottom:3px solid var(--red);padding-bottom:12px;margin-bottom:6px;position:relative}
+.head h1{font:900 clamp(30px,6vw,48px)/1.1 var(--serif);color:var(--red);margin:0;letter-spacing:.12em;text-wrap:balance}
+.head p{margin:8px 0 0;color:var(--ink2);font-size:14px}
+.star{color:var(--red);text-align:center;margin:-15px auto 10px;width:40px;background:var(--paper);font-size:18px;position:relative}
+.seal{position:absolute;right:0;top:-6px;border:3px solid var(--red);color:var(--red);font:900 15px var(--serif);padding:4px 8px;transform:rotate(8deg);opacity:.85;border-radius:3px}
+h2{font:900 21px/1.3 var(--serif);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h2 b{color:var(--red)}
+h3{font:900 17px var(--serif);margin:18px 0 6px}
+p{margin:6px 0}
+.mute{color:var(--ink2);font-size:14px}
+.tag{display:inline-block;font-size:12px;border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-right:6px;line-height:18px;vertical-align:1px;white-space:nowrap}
+.tA{color:var(--red)}.tB{color:var(--ok)}.tC{color:var(--warn)}.tD{color:var(--ink2)}
+.note{background:var(--paper2);border-left:3px solid var(--line);padding:10px 14px;margin:10px 0;font-size:15px}
+.rows{display:grid;gap:7px;margin:8px 0}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:9px;background:var(--paper2);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.bar i b{display:block;height:100%;background:var(--ink)}
+.bar i b.r{background:var(--red)}.bar i b.g{background:var(--ok)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid i{position:relative}.mid i:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink2)}
+.mid i b{position:absolute;top:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.kpi small{display:block;color:var(--ink2);font-size:13px}
+.kpi b{font:900 22px var(--serif)}
+.kpi.r b{color:var(--red)}
+.card{border:1px solid var(--line);border-radius:6px;padding:14px;margin:10px 0;background:var(--paper)}
+.card h4{margin:0 0 4px;font:900 16px var(--serif);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card h4 span{font:500 13px var(--sans);color:var(--red);white-space:nowrap}
+.ev{border:2px solid var(--red);background:var(--redbg)}
+.opt{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:8px;cursor:pointer;min-height:44px}
+.opt:hover:not(:disabled){border-color:var(--red)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.opt b{display:block;font-weight:700}
+.opt small{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.odds{float:right;font-size:13px;color:var(--red);margin-left:8px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:6px;padding:11px 20px;min-height:44px;cursor:pointer;font-weight:700}
+.btn2{background:none;border:1px solid var(--line);border-radius:6px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.qs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;margin:6px 0}
+.qs label{border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:4px}
+.qs label:has(input:checked){border-color:var(--red);color:var(--red);font-weight:700}
+.qs input{accent-color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.choice{border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;display:block}
+.choice:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.choice input{accent-color:var(--red);margin-right:6px}
+.choice small{display:block;color:var(--ink2);font-size:13px;margin-top:3px}
+.field{display:grid;gap:4px;margin:8px 0}
+.field span{font-size:14px;color:var(--ink2)}
+input[type=text],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:var(--paper2);border-radius:5px;padding:9px 10px;min-height:44px;font-size:16px}
+textarea{min-height:110px;font:13px/1.5 ui-monospace,Menlo,monospace}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--ink2)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--ok)}.dn{color:var(--red)}
+.st{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:2px 8px;margin:3px 4px 3px 0;font-size:13px;background:var(--paper2)}
+.st.bad{border-color:var(--red);color:var(--red)}
+.mask{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--paper);max-width:620px;width:100%;max-height:88vh;overflow:auto;border-radius:6px;padding:22px;border-top:6px solid var(--red)}
+.tier{font:900 28px var(--serif);color:var(--red);margin:4px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:700;min-height:32px}
+.pill{display:inline-block;background:var(--red);color:#fff;border-radius:20px;padding:1px 10px;font-size:13px}
+.ascii{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--paper2);padding:10px;border-radius:4px;overflow-x:auto;white-space:pre}
+.foot{color:#f3efe4b0;text-align:center;font-size:13px;padding:0 16px 30px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--ink2)}.stack tbody th{padding-inline-start:0;color:var(--ink2)}.stack td:empty{display:none}.stack td[data-l=""]{padding-inline-start:0}.bar{grid-template-columns:6.2em minmax(0,1fr) 3em;font-size:13px}.seal{position:static;display:inline-block;margin-top:8px}.tabs{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:no-preference){.modal{animation:in .25s ease-out}@keyframes in{from{transform:translateY(12px);opacity:0}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){const t=c.closest('table');if(!t.tHead){c.dataset.l='';continue}let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=t.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="brand">赤色年轮<small>中国政治战略沙盘 · 1966—∞</small></div><div class="yr" id="yr"></div><nav class="tabs" id="tabs"></nav></header>
+<main class="wrap" id="app"><div class="doc"><p>档案载入中……</p></div></main>
+<div id="modal"></div>
+<p class="foot">本游戏为历史学习与策略推演用的模拟作品。史实、模拟估算与虚构内容均已分别标注；人物言行均为模拟措辞，不是真实原话。</p>
+<script>
+{
+/* ========== 工具 ========== */
+const $=s=>document.querySelector(s);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CN='〇一二三四五六七八九';
+const cnY=y=>String(y).split('').map(d=>CN[d]).join('');
+function interp(kf,y){if(y<=kf[0][0])return kf[0][1];for(let i=1;i<kf.length;i++){if(y<=kf[i][0]){const[y0,a]=kf[i-1],[y1,b]=kf[i],t=(y-y0)/(y1-y0);return Array.isArray(a)?a.map((v,j)=>Math.round(v+(b[j]-v)*t)):a+(b-a)*t}}return kf[kf.length-1][1]}
+
+/* ========== 基础数据 ========== */
+const RANKS=['科员/股级','科级','县处级','厅局级','副部/副省级','正部/正省级','副国级','正国级'];
+const MINY=[2,3,3,4,4,5,5,99],PCBASE=[3,4,6,8,10,13,16,20];
+const SK={party:'党务组织',admin:'行政治理',econ:'经济计划',mil:'军事国防',prop:'宣传理论',diplo:'外交国际',intel:'情报政法'};
+const L={min:'民意支持度',inf:'党内影响力',aut:'决策自主度',adm:'行政控制力',mil:'军事信任度',loy:'组织忠诚度',leg:'政治合法性',eco:'经济治理能力',sta:'社会稳定度',intl:'国际声望',risk:'政治风险值',pc:'政治资本',coh:'派系凝聚力',line:'公开路线立场',exp:'暴露度',dirt:'被掌握的把柄',top:'最高层态度',rad:'激进言行记录',distort:'数据失真度',sed:'沉淀点',rg:'辖区粮食',ri:'辖区工业',rf:'辖区财政',rs:'辖区秩序'};
+const HID=new Set(['exp','dirt','top','rad','distort']);
+const CORE=['min','inf','aut','adm','mil','loy','leg','eco','sta','intl'];
+const Q=['春','夏','秋','冬'];
+const QD={春:'人大政协会议·春耕',夏:'北戴河·汛期·年中形势',秋:'中央全会·党代会·国庆',冬:'经济工作会议·年终人事'};
+
+const BG={
+A:{n:'毛泽东思想激进路线',line:60,eff:{inf:4,min:2,risk:6,adm:-3},d:'倾向继续革命、阶级斗争与群众动员。机会多，路线风险高。'},
+B:{n:'中央文革相关政治网络',line:55,eff:{inf:5,aut:2,risk:8,min:-2},sk:'prop',d:'接近中央运动与宣传系统，擅长意识形态动员，易卷入中央斗争。'},
+C:{n:'党政系统务实干部网络',line:-40,eff:{adm:6,eco:5,loy:2,risk:4},d:'重视行政、工业生产与经济秩序，可能与激进力量冲突。'},
+D:{n:'军队与国防系统背景',line:0,eff:{mil:12,loy:4,min:-2},d:'重视国防、纪律与稳定，受军内组织纪律约束。'},
+E:{n:'地方革命干部网络',line:-15,eff:{adm:5,min:4,inf:-3},d:'依靠地方党委与基层干部，中央影响有限。'},
+F:{n:'青年干部与基层组织',line:30,eff:{min:3,inf:-2,risk:-2},d:'起点资源少，长期发展空间大。'}};
+const CITY={
+bj:{n:'北京',prov:'北京市',r:10,eff:{inf:4,intl:2},eco:[45,70,70,45],d:'全国政治中心，能接近中央，斗争最激烈。',brief:'北京市委第一书记兼市长彭真；北京军区司令员杨勇。高校、部委云集，大字报最早贴出的地方。当年主要风险：北京市委首当其冲，工作组问题。'},
+sh:{n:'上海',prov:'上海市',r:8,eff:{eco:4,inf:2},eco:[40,85,80,55],d:'工业、商业与宣传重镇，意识形态斗争发源地。',brief:'市委第一书记陈丕显、市长曹荻秋；张春桥任市委书记处书记。轻纺、机电、港口发达，工人队伍庞大。当年主要风险：工人造反组织兴起，夺权风暴的起点。'},
+wh:{n:'武汉',prov:'湖北省',r:7,eff:{adm:2,mil:2},eco:[55,65,60,50],d:'华中枢纽，工业、交通与军事要地。',brief:'湖北省委第一书记王任重；武汉军区司令员陈再道。武钢、重型机械、长江航运。当年主要风险：群众组织派性尖锐，军地关系复杂。'},
+gz:{n:'广州',prov:'广东省',r:5,eff:{intl:4,eco:2},eco:[60,55,65,60],d:'南方门户，连接港澳与东南亚。',brief:'中南局第一书记陶铸，广东省委第一书记赵紫阳；广州军区司令员黄永胜。广交会、侨务、对港贸易。当年主要风险：海外关系与“里通外国”嫌疑。'},
+cd:{n:'成都',prov:'四川省',r:4,eff:{adm:3,mil:2,inf:-2},eco:[50,50,50,60],d:'西南三线中枢，远离中央。',brief:'西南局第一书记李井泉；成都军区司令员黄新廷。三线军工、成昆铁路在建。当年主要风险：三线工期压力与派系武斗隐患。'},
+hrb:{n:'哈尔滨',prov:'黑龙江省',r:6,eff:{mil:4,eco:2},eco:[60,70,60,55],d:'东北国防工业基地，中苏前线。',brief:'黑龙江省委第一书记欧阳钦（健康状况待核），沈阳军区司令员陈锡联。三大动力厂、哈军工、林业。当年主要风险：边境紧张与战备压力。'}};
+const UNITS={'工厂':{sk:'admin',rk:0,t0:'某机械厂政治处干事',t1:'某机械厂车间党支部书记'},'人民公社':{sk:'econ',rk:0,t0:'郊区某公社党委秘书',t1:'郊区某公社党委副书记'},'县级机关':{sk:'admin',rk:1,t0:'郊县县委办公室干事',t1:'郊县县委办公室副主任'},'省级机关':{sk:'party',rk:1,t0:'委办公厅干部',t1:'委某部科长'},'部队':{sk:'mil',rk:1,t0:'驻军某部政治部干事',t1:'驻军某团政治处副主任'},'高校或研究所':{sk:'prop',rk:0,t0:'某高校团委干事',t1:'某高校系党总支副书记'},'宣传文化单位':{sk:'prop',rk:0,t0:'日报社理论组编辑',t1:'日报社理论部副主任'}};
+const WEAK={'海外关系':{eff:{risk:8,intl:3},d:'有亲属在海外；1966—1976年每年风险额外上升。'},'家庭历史问题':{eff:{risk:10,dirt:2},d:'家庭成分或历史问题，审查时会被反复调取。'},'性格刚直':{eff:{leg:4,coh:-5},d:'不善迂回，秘密联络判定吃亏。'},'健康欠佳':{eff:{},d:'每年约有一成概率少一点行动点。'},'文化程度有限':{eff:{min:3},d:'1980年后“知识化”要求下，宣传和经济判定吃亏。'},'曾有文字把柄':{eff:{dirt:3},d:'早年的文章、日记或信件可能被翻出来。'},'人脉单薄':{eff:{coh:-8},d:'派系凝聚力低，老领导对你不够熟悉。'}};
+const TAL={
+party:[{n:'组织老手',b:{party:2},a:{risk:1},d:'人事运作+2；但“搞小圈子”的议论使风险每年+1。'},{n:'持重稳健',b:{party:1},a:{risk:-2},m:{prop:-1},d:'风险每年-2；但表态不够鲜明，宣传判定-1。'}],
+admin:[{n:'实干家',b:{admin:2},m:{prop:-2},d:'治理判定+2；但对风向反应慢，表态判定-2。'},{n:'铁腕',b:{admin:2},a:{min:-1},d:'治理判定+2；但手段强硬，民意每年-1。'}],
+econ:[{n:'务实改革者',b:{econ:2},a:{risk:1},d:'经济判定+2；但容易触动既得利益，风险每年+1。'},{n:'计划能手',b:{econ:1,admin:1},m:{diplo:-1},d:'经济与治理各+1；但思路偏保守，外事-1。'}],
+mil:[{n:'军中旧识',b:{mil:2},a:{mil:2,risk:1},d:'军事判定+2、军队信任每年+2；但容易被猜忌“拥兵”，风险每年+1。'},{n:'国防技术派',b:{mil:1,econ:1},m:{party:-1},d:'军工与经济各+1；党务-1。'}],
+prop:[{n:'笔杆子',b:{prop:2},a:{exp:5},d:'宣传判定+2；但言论白纸黑字，暴露度每年+5。'},{n:'理论家',b:{prop:1,party:1},m:{admin:-1},d:'宣传与党务各+1；治理-1。'}],
+diplo:[{n:'外事干才',b:{diplo:2},a:{intl:2},d:'外事判定+2、国际声望每年+2；1966—1976年有“里通外国”嫌疑。'},{n:'通晓外语',b:{diplo:1,econ:1},m:{prop:-1},d:'外事与经济各+1；宣传-1。'}],
+intel:[{n:'消息灵通',b:{intel:2},a:{exp:5},d:'情报判定+2，把握度不再受迷雾干扰；暴露度每年+5。'},{n:'政法老手',b:{intel:1,party:1},a:{min:-1},d:'情报与党务各+1；民意每年-1。'}]};
+
+/* 历史人物简表（史实，按年份显示，部分细节待核） */
+const HIST=[
+['毛泽东',1893,1976,['*'],[[1966,'中共中央主席、中央军委主席'],[1976,'9月9日逝世']]],
+['刘少奇',1898,1969,['*'],[[1966,'国家主席；八届十一中全会后地位下降'],[1967,'遭批判，失去人身自由'],[1968,'八届十二中全会被错误开除党籍'],[1969,'11月在开封逝世'],[1980,'获平反']]],
+['周恩来',1898,1976,['*'],[[1966,'国务院总理、政治局常委'],[1975,'四届人大作政府工作报告，提出四个现代化'],[1976,'1月8日逝世']]],
+['林彪',1907,1971,['*'],[[1966,'国防部长；八届十一中全会后为唯一中央副主席'],[1969,'九大党章写明为“接班人”'],[1971,'9月13日乘机外逃，坠亡于温都尔汗']]],
+['邓小平',1904,1997,['*'],[[1966,'中央总书记；下半年受到批判'],[1967,'被打倒'],[1969,'下放江西新建县拖拉机修配厂'],[1973,'复出，任国务院副总理'],[1975,'主持中央日常工作，全面整顿'],[1976,'4月再次被撤销一切职务'],[1977,'恢复职务'],[1978,'十一届三中全会后成为实际核心'],[1992,'南方谈话'],[1997,'2月19日逝世']]],
+['江青',1914,1991,['*'],[[1966,'中央文革小组第一副组长'],[1969,'政治局委员'],[1976,'10月被隔离审查'],[1981,'被特别法庭判处死缓'],[1991,'逝世']]],
+['华国锋',1921,2008,['*'],[[1966,'湖南省委书记处书记'],[1971,'调中央工作'],[1975,'国务院副总理兼公安部长'],[1976,'中共中央主席、国务院总理'],[1980,'辞去总理职务'],[1981,'辞去中央主席职务'],[2008,'逝世']]],
+['胡耀邦',1915,1989,['*'],[[1966,'共青团中央第一书记，文革中受冲击'],[1975,'参与中国科学院整顿'],[1977,'中央组织部部长'],[1980,'中央书记处总书记'],[1982,'中共中央总书记'],[1987,'辞去总书记职务'],[1989,'4月15日逝世']]],
+['彭真',1902,1997,['bj'],[[1966,'北京市委第一书记；五月会议后被打倒'],[1979,'复出'],[1983,'全国人大常委会委员长'],[1997,'逝世']]],
+['谢富治',1909,1972,['bj'],[[1966,'公安部长、国务院副总理'],[1967,'北京市革委会主任'],[1972,'逝世']]],
+['张春桥',1917,2005,['sh'],[[1966,'上海市委书记处书记、中央文革小组副组长'],[1967,'上海市革委会主任'],[1969,'政治局委员'],[1973,'政治局常委'],[1976,'10月被隔离审查'],[2005,'逝世']]],
+['王洪文',1935,1992,['sh'],[[1966,'上海国棉十七厂保卫科干部'],[1967,'上海市革委会副主任'],[1973,'中共中央副主席'],[1976,'10月被隔离审查'],[1992,'逝世']]],
+['陈丕显',1916,1995,['sh'],[[1966,'上海市委第一书记'],[1967,'一月风暴中被打倒'],[1977,'复出，任湖北省委第一书记'],[1995,'逝世']]],
+['王任重',1917,1992,['wh'],[[1966,'湖北省委第一书记，8月任中央文革小组副组长'],[1967,'被打倒'],[1978,'复出'],[1992,'逝世']]],
+['陈再道',1909,1993,['wh'],[[1966,'武汉军区司令员'],[1967,'七二〇事件后被撤职'],[1972,'恢复工作'],[1993,'逝世']]],
+['江泽民',1926,2022,['wh'],[[1966,'一机部武汉热工机械研究所所长'],[1985,'上海市长'],[1989,'中共中央总书记'],[2002,'卸任总书记'],[2022,'逝世']]],
+['陶铸',1908,1969,['gz'],[[1966,'中南局第一书记；6月调中央，后任政治局常委'],[1967,'1月被打倒'],[1969,'11月在合肥逝世'],[1978,'获平反']]],
+['赵紫阳',1919,2005,['gz','cd'],[[1966,'广东省委第一书记'],[1967,'被打倒'],[1971,'复出，在内蒙古工作'],[1972,'回广东工作'],[1975,'四川省委第一书记'],[1980,'国务院总理'],[1987,'中共中央总书记'],[1989,'被撤销一切职务'],[2005,'逝世']]],
+['黄永胜',1910,1983,['gz'],[[1966,'广州军区司令员'],[1968,'总参谋长'],[1969,'政治局委员'],[1971,'九一三后被隔离审查'],[1983,'逝世']]],
+['李井泉',1909,1989,['cd'],[[1966,'西南局第一书记、成都军区第一政委'],[1967,'被打倒'],[1973,'恢复工作'],[1989,'逝世']]],
+['张国华',1914,1972,['cd'],[[1966,'西藏军区司令员'],[1967,'调成都军区任第一政委'],[1968,'四川省革委会主任'],[1972,'逝世']]],
+['潘复生',1908,1980,['hrb'],[[1966,'黑龙江省委第一书记'],[1967,'黑龙江省革委会主任'],[1971,'被撤职审查'],[1980,'逝世']]],
+['陈锡联',1915,1999,['hrb'],[[1966,'沈阳军区司令员'],[1973,'对调任北京军区司令员'],[1975,'国务院副总理'],[1980,'辞去副总理等职'],[1999,'逝世']]]];
+
+/* 历年锚点：i 国际，d 国内（史实概述） */
+const YR={
+1966:{i:'越战升级，年底驻越美军接近40万；中国以工程、防空与后勤援越。中共拒绝出席苏共二十三大，中苏分裂公开化。中国10月进行导弹核武器试验、12月进行氢弹原理试验。印尼“九三〇事件”后中印尼关系恶化，加纳恩克鲁玛于2月被推翻。',d:'《二月提纲》出台后，5月政治局扩大会议通过《五一六通知》，彭真、罗瑞卿、陆定一、杨尚昆被打倒，中央文革小组成立。高校停课，红卫兵兴起。8月八届十一中全会通过《十六条》，林彪地位上升、刘少奇地位下降。三五计划开局，三线建设是重点。'},
+1967:{i:'美军继续增兵越南；第三次中东战争爆发；中国6月成功爆炸第一颗氢弹。外交系统受运动冲击，英国驻华代办处被焚。',d:'上海“一月风暴”掀起全国夺权；老同志在怀仁堂抗争，被定为“二月逆流”；武汉“七二〇事件”。各地武斗蔓延，“三结合”革命委员会开始建立。'},
+1968:{i:'越南春节攻势；苏军入侵捷克斯洛伐克，中方强烈谴责“社会帝国主义”；美国国内反战运动高涨。',d:'省级革命委员会陆续成立，年底“全国山河一片红”。清理阶级队伍。八届十二中全会错误开除刘少奇党籍。知青上山下乡进入高潮。'},
+1969:{i:'3月珍宝岛中苏边境冲突；尼克松就任美国总统，提出“关岛主义”；9月柯西金与周恩来在北京机场会晤，边境局势暂时缓和。',d:'4月中共九大召开，林彪被写入党章为“接班人”。全国转入紧急战备，“一号号令”下达，大批干部和机关疏散。'},
+1970:{i:'美军进入柬埔寨；华沙中美大使级会谈短暂恢复；加拿大、意大利与中国建交。',d:'4月东方红一号卫星发射。8月庐山九届二中全会，围绕设国家主席与“天才论”出现严重分歧，陈伯达受到批判。'},
+1971:{i:'4月乒乓外交；7月基辛格秘密访华；10月第26届联大通过2758号决议，中华人民共和国恢复联合国席位。',d:'“五七一工程纪要”事后公布；9月13日林彪外逃坠亡。全国开展批林整风，军队系统大规模清查。'},
+1972:{i:'2月尼克松访华，发表《上海公报》；9月中日建交；西方多国随后与中国建交。',d:'周恩来主持批判极左思潮，一批老干部陆续“解放”。外交转向带动引进成套设备的“四三方案”。'},
+1973:{i:'巴黎和平协定签署，美军撤出越南；第一次石油危机冲击全球经济。',d:'邓小平复出任副总理；8月中共十大，王洪文成为中央副主席，“四人帮”在中央形成。'},
+1974:{i:'中国与南越在西沙交战；毛泽东提出“三个世界”划分；邓小平率团出席联大第六届特别会议。',d:'“批林批孔”运动展开，矛头隐指周恩来；生产下降，各地派性复燃。'},
+1975:{i:'4月西贡解放，越南战争结束；越南统一后中越关系开始紧张；美国总统福特访华。',d:'1月四届人大重申“四个现代化”；邓小平主持中央日常工作，铁路、钢铁、军队全面整顿成效明显；年底“反击右倾翻案风”开始。'},
+1976:{i:'越南统一；毛泽东逝世引发国际高度关注；美苏缓和遭遇挫折。',d:'1月周恩来逝世；4月清明“四五运动”，邓小平再度被撤职；7月唐山大地震；9月毛泽东逝世；10月“四人帮”被隔离审查，华国锋任主席。'},
+1977:{i:'中美关系正常化谈判推进；越柬冲突加剧，中越关系恶化。',d:'7月邓小平恢复工作；8月中共十一大宣布文革结束；恢复高考；“揭批查”运动开展。'},
+1978:{i:'8月《中日和平友好条约》；12月中美发表建交公报；越南加入经互会并与苏联结盟、出兵柬埔寨。',d:'真理标准问题讨论；12月十一届三中全会，工作重心转向经济建设；安徽小岗村秘密包干到户。'},
+1979:{i:'1月中美正式建交，邓小平访美；2—3月对越自卫反击战；12月苏联入侵阿富汗；伊朗革命引发第二次石油危机。',d:'提出四项基本原则；大规模平反冤假错案；广东、福建获准实行特殊政策。'},
+1980:{i:'两伊战争爆发；中国恢复在国际货币基金组织与世界银行的席位。',d:'深圳、珠海、汕头、厦门设立经济特区；刘少奇平反；华国锋辞去总理，赵紫阳任总理；公开信提倡一对夫妇只生一个孩子；“两案”审判开始。'},
+1981:{i:'美国里根政府上台，对台军售问题升温。',d:'六中全会通过《关于建国以来党的若干历史问题的决议》，胡耀邦任中央主席。'},
+1982:{i:'中美《八一七公报》；中英开始谈判香港问题；中国提出独立自主的和平外交政策。',d:'中共十二大；新宪法通过；建立干部离退休制度，废除领导职务终身制开始起步。'},
+1983:{i:'美苏对抗加剧（“星球大战”计划）；中美关系波动。',d:'整党开始，清理“三种人”；“严打”；清除精神污染。'},
+1984:{i:'12月中英联合声明；里根访华；对外开放14个沿海城市。',d:'十二届三中全会通过经济体制改革决定，改革重心转向城市。'},
+1985:{i:'戈尔巴乔夫就任苏共总书记；广场协议。',d:'宣布裁军百万，大军区由11个精简为7个；价格双轨制推行。'},
+1986:{i:'中国申请恢复关贸总协定缔约国地位；切尔诺贝利核事故。',d:'“863计划”启动；年底部分高校学潮。'},
+1987:{i:'美苏签署中导条约；中葡签署关于澳门问题的联合声明。',d:'1月胡耀邦辞去总书记；10月中共十三大，提出社会主义初级阶段理论。'},
+1988:{i:'苏联开始从阿富汗撤军；两伊停火。',d:'价格“闯关”引发抢购潮与高通胀，随后转入治理整顿。海南建省并设特区。'},
+1989:{i:'5月戈尔巴乔夫访华，中苏关系正常化；东欧剧变，柏林墙倒塌；西方对华实施制裁。',d:'4月胡耀邦逝世后爆发大规模政治风波，6月以戒严与武力清场结束；赵紫阳被撤职，江泽民任总书记。该事件的定性与伤亡至今在官方表述、亲历者回忆、海外媒体与学术研究之间存在重大分歧，本游戏并列呈现，不作单一定论。'},
+1990:{i:'海湾危机；两德统一；西方制裁逐步松动。',d:'上海浦东开发开放；北京亚运会；经济增速放缓。'},
+1991:{i:'海湾战争；12月苏联解体，冷战结束。',d:'治理整顿收尾；“姓资姓社”争论激烈。'},
+1992:{i:'中韩建交；后冷战国际秩序重组。',d:'年初邓小平南方谈话；10月十四大确立社会主义市场经济体制目标。'},
+1993:{i:'“银河号”事件；汪辜会谈。',d:'宏观经济过热，通胀高企，开始宏观调控。'},
+1994:{i:'朝核危机；中国接入国际互联网。',d:'分税制改革重塑中央与地方财政关系；汇率并轨。'},
+1995:{i:'李登辉访美，台海危机开始。',d:'“九五”计划制定；反腐案件引发震动。'},
+1996:{i:'台海导弹演习，美国派航母进入附近海域。',d:'经济实现“软着陆”。'},
+1997:{i:'7月香港回归；亚洲金融危机爆发，人民币坚持不贬值。',d:'2月邓小平逝世；9月十五大，提出国企改革攻坚。'},
+1998:{i:'亚洲金融危机蔓延；印巴核试验。',d:'长江等流域特大洪水；国企改革与职工下岗分流；住房分配货币化；军队、武警与政法机关与所办企业脱钩。'},
+1999:{i:'5月北约轰炸中国驻南联盟使馆；12月澳门回归。',d:'西部大开发战略提出。'},
+2000:{i:'美国国会通过对华永久正常贸易关系。',d:'“三个代表”重要思想提出。'},
+2001:{i:'九一一事件，全球反恐；12月中国加入世贸组织；上海合作组织成立。',d:'北京申奥成功；外贸进入高速扩张期。'},
+2002:{i:'美国全球反恐战争。',d:'11月十六大，胡锦涛任总书记。'},
+2003:{i:'伊拉克战争；朝核六方会谈启动。',d:'非典疫情，北京市长、卫生部长因疫情处置被免职；神舟五号载人航天。'},
+2004:{i:'全球大宗商品价格上涨。',d:'宏观调控抑制投资过热。'},
+2005:{i:'国务院台湾事务办公室与国民党关系改善；反日示威。',d:'人民币汇率形成机制改革；《反分裂国家法》通过。'},
+2006:{i:'朝鲜首次核试验。',d:'全面取消农业税。'},
+2007:{i:'美国次贷危机开始显现。',d:'十七大，提出科学发展观。'},
+2008:{i:'全球金融危机爆发。',d:'汶川地震；北京奥运会；四万亿刺激计划；地方融资平台迅速膨胀。'},
+2009:{i:'二十国集团成为主要协调平台。',d:'刺激政策带动信贷扩张。'},
+2010:{i:'中国经济总量超过日本居世界第二；钓鱼岛撞船事件。',d:'上海世博会。'},
+2011:{i:'“阿拉伯之春”；美国提出“重返亚太”。',d:'“十二五”规划开局。'},
+2012:{i:'钓鱼岛“国有化”风波，中日关系恶化。',d:'11月十八大，习近平任总书记；“八项规定”出台。'},
+2013:{i:'“一带一路”倡议提出；中国划设东海防空识别区。',d:'反腐败与巡视常态化；十八届三中全会。'},
+2014:{i:'俄罗斯吞并克里米亚；南海岛礁建设引发争议。',d:'经济进入“新常态”。'},
+2015:{i:'亚投行成立；人民币汇改引发波动。',d:'股市剧烈波动；全面二孩政策；军队改革启动，七大军区调整为五大战区。'},
+2016:{i:'南海仲裁案裁决；英国公投脱欧；特朗普当选美国总统。',d:'供给侧结构性改革，去产能。'},
+2017:{i:'朝鲜半岛紧张；美国发布将中国定为“战略竞争者”的国家安全战略。',d:'10月十九大。'},
+2018:{i:'中美贸易摩擦全面爆发，加征关税。',d:'修宪取消国家主席任期限制；机构改革。'},
+2019:{i:'中美贸易谈判反复；科技领域摩擦扩大。',d:'香港修例风波。'},
+2020:{i:'新冠疫情全球大流行；全球供应链冲击。',d:'疫情防控；香港国安法实施；脱贫攻坚宣布完成。'},
+2021:{i:'美国拜登政府组建对华竞争联盟。',d:'建党百年；六中全会通过第三个历史决议。'},
+2022:{i:'俄乌战争爆发；美国对华芯片出口管制。',d:'10月二十大；年底防疫政策调整。'},
+2023:{i:'全球通胀与利率高企；中美高层对话部分恢复。',d:'经济复苏不及预期；房地产行业调整（2023年后以公开资料为准）。'},
+2024:{i:'多场地区冲突持续；全球选举年。',d:'稳增长政策加码（以公开资料为准）。'},
+2025:{i:'美国新一轮关税政策冲击全球贸易（以公开资料为准）。',d:'“十四五”收官之年（以公开资料为准）。'}};
+const ERA=y=>y<1976?'文革时期':y<1979?'政治秩序重建':y<1992?'改革开放与冷战后期':y<2001?'市场经济与全球化':y<2012?'加入世贸与高速增长':y<2020?'新时代与大国竞争':'新秩序重组（模拟推演）';
+const GDP=[[1966,10.7],[1967,-5.7],[1968,-4.1],[1969,16.9],[1970,19.3],[1971,7.1],[1972,3.8],[1973,7.8],[1974,2.3],[1975,8.7],[1976,-1.6],[1977,7.6],[1978,11.7],[1979,7.6],[1980,7.8],[1981,5.1],[1982,9],[1983,10.8],[1984,15.2],[1985,13.4],[1986,8.9],[1987,11.7],[1988,11.2],[1989,4.2],[1990,3.9],[1991,9.3],[1992,14.2],[1993,13.9],[1994,13],[1995,11],[1996,9.9],[1997,9.2],[1998,7.8],[1999,7.7],[2000,8.5],[2001,8.3],[2002,9.1],[2003,10],[2004,10.1],[2005,11.4],[2006,12.7],[2007,14.2],[2008,9.7],[2009,9.4],[2010,10.6],[2011,9.6],[2012,7.9],[2013,7.8],[2014,7.4],[2015,7],[2016,6.8],[2017,6.9],[2018,6.7],[2019,6],[2020,2.2],[2021,8.4],[2022,3],[2023,5.2],[2024,5],[2025,5]];
+const POP=[[1966,7.45],[1970,8.3],[1980,9.87],[1990,11.43],[2000,12.67],[2010,13.41],[2020,14.12],[2023,14.1],[2050,13.2]];
+const GRAIN=[[1966,2.14],[1970,2.4],[1978,3.05],[1984,4.07],[1990,4.46],[1998,5.12],[2003,4.31],[2010,5.46],[2015,6.6],[2020,6.69],[2024,7.07],[2050,7.2]];
+const STEEL=[[1966,1532],[1970,1779],[1976,2046],[1978,3178],[1990,6635],[2000,12850],[2010,63723],[2020,106477],[2024,100500],[2050,90000]];
+/* 风向：正值=强调继续革命/收紧，负值=务实/改革/放开（模拟估算） */
+const WIND=[[1966,85],[1967,95],[1968,85],[1969,70],[1970,55],[1971,35],[1972,5],[1973,30],[1974,70],[1975,-15],[1976,55],[1977,-25],[1978,-60],[1979,-45],[1980,-60],[1981,-40],[1982,-50],[1983,-20],[1984,-70],[1985,-60],[1986,-55],[1987,-25],[1988,-55],[1989,45],[1990,25],[1991,10],[1992,-80],[1997,-60],[2002,-50],[2008,-40],[2012,0],[2014,35],[2018,50],[2020,60],[2023,40],[2030,35]];
+const VOL=y=>y<1977?1:y<1979?.6:y===1989?1:y<1989?.3:y<1992?.5:y>=2013&&y<=2017?.45:.25;
+const axis=y=>y<1978?['继续革命','务实整顿']:y<2012?['稳定收紧','改革开放']:['集中统一','市场开放'];
+const CONGRESS=[1969,1973,1977,1982,1987,1992,1997,2002,2007,2012,2017,2022,2027,2032,2037,2042,2047];
+const WINDOWS=new Set([1968,1969,1972,1973,1975,1977,1978,1979,1980,1983,1985]);
+/* 国际关系：[安全互信, 经济往来, 意识形态接近, 领土争端烈度, 历史恩怨, 第三方牵制]（模拟估算） */
+const DIMS=['安全互信','经济往来','意识形态接近','领土/主权争端','历史恩怨','第三方牵制'];
+const NAT={
+'美国':[[1966,[5,2,3,40,60,80]],[1972,[30,8,5,40,50,70]],[1979,[50,25,10,35,40,60]],[1989,[30,35,8,35,45,50]],[1999,[25,50,10,40,50,50]],[2001,[35,60,12,35,45,45]],[2012,[30,80,10,40,45,55]],[2018,[15,70,5,45,50,75]],[2022,[10,60,5,55,55,85]]],
+'苏联/俄罗斯':[[1966,[10,10,25,60,50,70]],[1969,[3,5,15,90,60,80]],[1979,[10,8,20,70,60,75]],[1989,[40,20,25,40,40,40]],[1992,[45,30,15,35,35,35]],[2001,[60,35,20,10,30,30]],[2012,[65,55,25,5,25,30]],[2022,[70,75,30,5,25,40]]],
+'日本':[[1966,[10,15,5,30,85,70]],[1972,[35,30,8,30,75,55]],[1978,[45,45,10,30,65,45]],[1992,[45,70,10,30,60,40]],[2005,[30,80,8,45,75,50]],[2012,[20,80,5,70,75,60]],[2022,[15,75,5,60,70,70]]],
+'印度':[[1966,[10,3,20,80,70,65]],[1988,[30,10,20,60,55,55]],[2005,[45,40,20,45,45,45]],[2017,[25,55,15,70,50,55]],[2020,[10,55,10,85,60,65]],[2024,[25,55,12,65,55,60]]],
+'越南':[[1966,[80,30,85,10,30,40]],[1975,[40,20,50,40,40,60]],[1979,[3,2,15,85,70,80]],[1991,[40,15,60,55,60,40]],[2008,[55,55,60,45,50,45]],[2014,[35,65,55,70,55,55]],[2024,[45,80,60,50,50,50]]]};
+const GLOB=[[1966,[80,60,60,20]],[1969,[85,70,60,20]],[1973,[60,50,45,60]],[1979,[75,60,40,85]],[1985,[80,65,55,50]],[1989,[40,35,55,35]],[1991,[20,25,50,35]],[2001,[30,25,40,35]],[2008,[30,25,15,90]],[2014,[45,30,50,70]],[2020,[60,35,15,30]],[2022,[75,55,40,80]],[2025,[70,50,45,55]]];
+
+/* ========== 状态 ========== */
+let S=null,tab='year',modal=null;
+const KEY='nianlun.save.v1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return null}};
+const age=()=>S.year-S.birth;
+const trust=()=>Math.round((S.v.loy+S.v.inf+S.v.leg)/3);
+const rep=()=>Math.round((S.v.min+S.v.eco+S.v.sta)/3);
+const wind=y=>Math.round(interp(WIND,y??S.year)+(S.windMod||0));
+const pat=()=>S.npcs.find(n=>n.id==='p');
+const npc=id=>S.npcs.find(n=>n.id===id);
+
+function title(){
+ const r=S.rank,c=CITY[S.city],u=UNITS[S.unit],y=S.year,mil=S.bg==='D'||S.unit==='部队',rev=y>=1968&&y<1979,muni=S.city==='bj'||S.city==='sh';
+ if(r===0)return (S.unit==='省级机关'?c.prov.replace(/[市省]$/,'')+(muni?'市':'省'):c.n)+u.t0;
+ if(r===1)return (S.unit==='省级机关'?c.prov:c.n)+u.t1;
+ if(mil&&r<=4)return['','','驻'+c.n+'某团政治委员','某师政治委员','军区副政治委员'][r];
+ if(r===2)return rev?c.n+'郊县革委会主任':c.n+'郊县县委书记';
+ if(r===3)return muni?(rev?c.n+'市革委会某组负责人':c.n+'某区委书记'):(rev?'地区革委会主任':'地委书记');
+ if(r===4)return rev?c.prov+'革委会副主任':c.prov+(muni?'委常委、副市长':'委常委、副省长');
+ if(r===5)return y<1980?c.prov+'委第一书记':c.prov+'委书记';
+ return r===6?'中共中央政治局委员':'中共中央政治局常委';
+}
+
+/* ========== 判定 ========== */
+const P2=k=>{let n=0;for(let a=1;a<=10;a++)for(let b=1;b<=10;b++)if(a+b>=k)n++;return n/100};
+function mod(chk,side,tags){
+ let m=(S.sk[chk.sk]||0)*1.2+((S.v[chk.st]??20)-20)/12;
+ if(side){const w=wind()/25;m+=side==='L'?w:-w}
+ const p=pat();if(p&&!p.fallen&&p.trust>=50)m+=1;
+ for(const t of S.tal){m+=(t.b[chk.sk]||0)+(t.m&&t.m[chk.sk]||0)}
+ for(const s of S.sts)m+=s.m||0;
+ if(S.weak==='性格刚直'&&tags==='intel')m-=2;
+ if(S.weak==='文化程度有限'&&S.year>=1980&&(chk.sk==='prop'||chk.sk==='econ'))m-=2;
+ m+=({史实:1,沙盘:0,硬核:-1.5})[S.diff];
+ if(chk.q)m+=1;
+ return m;
+}
+const dcOf=chk=>chk.dc+(S.diff==='硬核'?1:0);
+const WORD=['极低','偏低','五五开','偏高','很高'];
+function odds(chk,side,tags){
+ const p=P2(Math.ceil(dcOf(chk)-mod(chk,side,tags)));
+ let i=p<.2?0:p<.4?1:p<.6?2:p<.8?3:4;
+ const sharp=S.tal.some(t=>t.n==='消息灵通');
+ if(S.rank<3&&S.diff!=='史实'&&!sharp){const h=(S.year*31+chk.dc*7+chk.sk.length*13+(side==='L'?5:0))%10;if(h<2)i=Math.max(0,i-1);else if(h>7)i=Math.min(4,i+1)}
+ return WORD[i];
+}
+const TIER=['灾难性失败','失败','带代价的成功','成功','大成功'];
+function roll(chk,side,tags){
+ const d=2+rnd(10)+rnd(10),diff=d+mod(chk,side,tags)-dcOf(chk);
+ const tier=d===2?0:d===20?4:diff>=6?4:diff>=0?3:diff>=-2?2:diff>=-6?1:0;
+ const k=chk.sk;S.xp[k]=(S.xp[k]||0)+(tier>=3?2:1);
+ if((S.sk[k]||0)<5&&S.xp[k]>=((S.sk[k]||0)+1)*4){S.xp[k]=0;S.sk[k]=(S.sk[k]||0)+1;S.pend.push(k);note(`专长【${SK[k]}】升至${S.sk[k]}级，可选择一项天赋。`)}
+ return tier;
+}
+
+/* ========== 数值变化 ========== */
+function apply(eff,mult,why){
+ if(!eff||!mult)return;
+ for(const[k,v0]of Object.entries(eff)){
+  if(k==='npc'){for(const[id,o]of Object.entries(v0)){const n=npc(id);if(!n)continue;for(const[f,dv]of Object.entries(o)){const dd=Math.round(dv*mult);n[f]=clamp(n[f]+dd)}}continue}
+  if(k==='st'){addSt(...v0);continue}
+  if(k==='flag'){S.flags[v0]=1;continue}
+  if(k==='trust'){apply({loy:v0,inf:v0,leg:v0},mult,why);continue}
+  if(k==='rep'){apply({min:v0,eco:v0,sta:v0},mult,why);continue}
+  const d=Math.round(v0*mult);if(!d)continue;
+  if(k[0]==='r'&&k.length===2&&k!=='rk'){S.rg[k]=clamp(S.rg[k]+d);led(k,d,why);continue}
+  const lo=k==='line'?-100:k==='top'?-50:0,hi=k==='line'?100:k==='top'?50:k==='dirt'?20:100;
+  const before=S.v[k]??0;S.v[k]=clamp(before+d,lo,hi);led(k,S.v[k]-before,why);
+ }
+}
+const led=(k,d,why)=>{if(d)S.ledger.push([k,d,why])};
+function addSt(n,yrs,d,m,bad){const o=S.sts.find(s=>s.n===n);if(o){o.y=Math.max(o.y,yrs);return}S.sts.push({n,y:yrs,d,m:m||0,bad:!!bad})}
+const note=t=>S.notes.push(t);
+function resolve(c,why){
+ let tier=3;
+ const q=c.q;
+ if(c.chk)tier=roll(q?{...c.chk,q:1}:c.chk,c.side,c.tags);
+ const[w,k]=[[0,2],[0,1.5],[1,1.5],[1,1],[1.5,.5]][tier];
+ apply(c.win,w,why);apply(c.cost,k,why);apply(c.fix,1,why);
+ if(c.chk&&tier<=2)apply({risk:[12,5,3][tier]},1,why+'（判定不利）');
+ if(c.chk&&tier===0)apply({dirt:1},1,why);
+ if(c.div&&S.rank>=6)S.divs.push({y:S.year,no:'D-'+String(S.divs.length+1).padStart(2,'0'),t:c.div});
+ if(c.nat)S.natMod=(S.natMod||0)+c.nat*(tier>=2?1:.3);
+ if(c.wind&&S.rank>=6)S.windMod=clamp((S.windMod||0)+c.wind*(tier>=2?1:.3),-40,40);
+ if(c.after)AFTER[c.after]?.(tier);
+ return tier;
+}
+
+/* ========== 人物（虚构核心人物） ========== */
+function makeNpcs(bg){
+ const L0=BG[bg].line;
+ const patLine=L0>20?45:-35;
+ return[
+ {id:'p',n:L0>20?'尹国峰':'秦怀山',fic:1,role:'老领导·庇护人',line:patLine,power:62,loyal:45,trust:bg&&S0weak==='人脉单薄'?40:55,threat:5,goal:'保住自己的位置，培养可靠的接班人',res:'组织推荐、人事消息'},
+ {id:'r',n:'郑立功',fic:1,role:'同级竞争者',line:-L0/2+20,power:35,loyal:10,trust:15,threat:40,goal:'抢在你前面进入后备干部名单',res:'上级秘书的私人关系'},
+ {id:'m',n:'林晓东',fic:1,role:'下属·门生',line:L0/2,power:12,loyal:58,trust:48,threat:5,goal:'跟着你一起往上走',res:'基层情况、执行力'},
+ {id:'z',n:'单卫红',fic:1,role:'群众组织头头',line:85,power:30,loyal:15,trust:20,threat:25,goal:'在夺权中掌握实权',res:'群众动员能力'},
+ {id:'j',n:'韩铁军',fic:1,role:'驻地部队干部（军代表）',line:15,power:42,loyal:20,trust:25,threat:15,goal:'维持本地秩序，向上级交代',res:'部队支持、枪杆子的分量'},
+ {id:'s',n:'苏敬之',fic:1,role:'计委干部·技术官僚',line:-55,power:28,loyal:25,trust:30,threat:8,goal:'让生产计划不被运动打乱',res:'真实的经济数据'},
+ {id:'o',n:'常建国',fic:1,role:'组织部门干部',line:5,power:40,loyal:20,trust:22,threat:15,goal:'在每次人事调整中站对位置',res:'干部考察与档案'},
+ {id:'w',n:'白明哲',fic:1,role:'报社理论组笔杆子',line:40,power:25,loyal:20,trust:20,threat:20,goal:'写出能被中央转载的文章',res:'舆论与版面'}];
+}
+let S0weak='';
+
+/* ========== 事件 ========== */
+const C=(l,h,o)=>Object.assign({l,h},o);
+const cityN=()=>CITY[S.city].n;
+const EV={};
+const KEYEV=[
+{y:1966,id:'k1966',t:'“五一六”之后：运动冲进了你的单位',b:()=>`《五一六通知》下发后，${cityN()}各高校、机关与工厂相继贴出大字报。工作组进驻后又被指为“压制群众”。八届十一中全会通过《十六条》以后，红卫兵开始大串联。你所在的${S.unit}党委已经成了攻击对象，每个人都要表态。`,ch:[
+ C('投身运动，贴大字报揭发本单位“当权派”','可能迅速上升；但留下“造反”记录，日后可能被清算。',{chk:{sk:'prop',st:'inf',dc:12},side:'L',win:{inf:8,pc:6},cost:{risk:5,coh:-5,min:-3},fix:{line:20,rad:15}}),
+ C('支持党委和工作组，主张“有领导地进行”','保住组织秩序与同事信任；但“压制群众”的帽子随时可能扣下。',{chk:{sk:'party',st:'loy',dc:13},side:'R',win:{loy:6,adm:4,coh:5},cost:{risk:10,inf:-3},fix:{line:-10}}),
+ C('少表态，抓好生产与本职工作','暂避锋芒；但“不积极”在运动中本身就是问题。',{chk:{sk:'admin',st:'adm',dc:12},win:{eco:5,sta:3},cost:{inf:-5,pc:-2,risk:3}})]},
+{y:1967,id:'k1967',t:'一月夺权：权力真空',b:()=>`上海“一月风暴”之后，夺权之风吹遍全国。${cityN()}的党政机关陷入瘫痪，造反派各自宣布“接管”，驻军奉命“支左”。${S.city==='wh'?'武汉两大派对立尖锐，七月中央代表团抵汉后爆发“七二〇事件”。':''}${S.city==='sh'?'上海工总司已经掌握主动，张春桥、姚文元回沪主持局面。':''}单卫红派人来找你，希望你作为“革命干部”站到他们一边。`,ch:[
+ C('支持造反派夺权，进入新的权力机构','一步跨进权力中心；但被看作“造反起家”，派性记录会伴随你很多年。',{chk:{sk:'party',st:'inf',dc:12},side:'L',win:{adm:8,inf:6,pc:8,npc:{z:{trust:20}}},cost:{risk:8,sta:-5},fix:{line:15,rad:20,dirt:1}}),
+ C('以“革命干部”身份亮相，争取进入“三结合”','最符合中央当下的组织口径；但两派都可能不认你。',{chk:{sk:'party',st:'leg',dc:13},win:{leg:6,inf:4,pc:4},cost:{risk:5,pc:-2},fix:{line:5}}),
+ C('向支左部队靠拢，协助军管维持秩序','军队信任会上升；但会得罪造反派。',{chk:{sk:'mil',st:'mil',dc:12},win:{mil:10,sta:4,npc:{j:{trust:15}}},cost:{risk:5,npc:{z:{trust:-15,threat:15}}}}),
+ C('闭门不出，躲避风头','风险下降；但会被边缘化。',{win:{},cost:{risk:-6,inf:-8,pc:-3},fix:{st:['观望',1,'运动中消极，影响有所下降',-1]}})]},
+{y:1968,id:'k1968',t:'清理阶级队伍',b:()=>`${CITY[S.city].prov}革命委员会成立后，“清理阶级队伍”全面铺开。专案组需要人手，名单上有你熟悉的老同事和技术骨干。与此同时，第一批知识青年即将离城下乡，安置工作压力很大。`,ch:[
+ C('进入专案组，积极参与清队','能获得新政权的信任；但会留下迫害他人的记录。',{chk:{sk:'intel',st:'inf',dc:11},side:'L',win:{inf:7,pc:6},cost:{min:-8,coh:-4},fix:{rad:20,dirt:1,line:10}}),
+ C('在审查中暗中保护技术骨干','门生故旧会记住你；一旦暴露就是“包庇”。',{chk:{sk:'intel',st:'coh',dc:14},side:'R',win:{coh:9,min:4,npc:{s:{trust:20}}},cost:{risk:8,exp:15}}),
+ C('主动申请负责知青安置和下乡工作','实打实的群众工作；但远离权力中心。',{chk:{sk:'admin',st:'adm',dc:11},win:{min:6,adm:4},cost:{pc:-3,inf:-2}})]},
+{y:1969,id:'k1969',t:'珍宝岛枪声：全国转入战备',b:()=>`3月乌苏里江珍宝岛发生武装冲突，“要准备打仗”成为压倒一切的任务。${S.city==='hrb'?'黑龙江地处前线，疏散与防空工程刻不容缓。':''}九大之后，各地都要拿出战备方案，而这些方案正在挤压生产与民生。`,ch:[
+ C('主动请缨，负责战备疏散与三线迁建','军队和上级都会看见你；但经济代价巨大。',{chk:{sk:'admin',st:'adm',dc:12},win:{mil:8,adm:5,pc:5},cost:{eco:-4,rf:-6}}),
+ C('写内参，指出过度战备正在挤压生产','如果高层也有同感，你会被记住；否则就是“右倾”。',{chk:{sk:'econ',st:'eco',dc:15},side:'R',win:{top:8,inf:5,eco:3},cost:{risk:8}}),
+ C('组织民兵，“深挖洞、广积粮”','安全的政治正确；但收效有限。',{win:{loy:5,sta:2},cost:{eco:-3,rf:-3},fix:{line:5}})]},
+{y:1970,id:'k1970',t:'庐山的风声',b:()=>S.rank>=5?'内部通报：九届二中全会上围绕设不设国家主席、“天才论”等问题出现严重分歧，陈伯达受到批判，矛头所向众说纷纭。':'传闻：中央在庐山开了一次会，好像出了什么事。不久下发的文件开始“批陈整风”。韩铁军最近频繁接待军内来客，话里有话。',ch:[
+ C('保持沉默，一切以中央文件为准','稳妥，代价很小。',{win:{risk:-3},cost:{pc:-1}}),
+ C('借韩铁军的关系，接近军内的“大人物”','军内资源唾手可得；但这种关系如果押错，后果难以想象。',{chk:{sk:'mil',st:'mil',dc:11},win:{mil:10,pc:6,npc:{j:{trust:15}}},cost:{exp:10},fix:{flag:'lin'}}),
+ C('认真学习“批陈整风”文件，主动表态','组织忠诚上升；但言论会留档。',{win:{loy:5},cost:{pc:-1},fix:{line:5}})]},
+{y:1971,id:'k1971',t:'九一三之后：清查开始了',b:()=>`9月13日林彪乘机外逃，坠亡于蒙古温都尔汗。中央下发文件，传达范围逐级扩大，全国开展批林整风，军队系统清查“与林彪反党集团有牵连的人和事”。${S.flags.lin?'你和韩铁军那条线上的来往，现在已经成了清查组的问题。':''}`,ch:[
+ C('主动向组织说清楚自己的全部社会关系','如果有牵连，这是唯一的出路；会付出不少代价。',{win:{loy:6,risk:-3},cost:{pc:-4,inf:-3},after:'clearLin'}),
+ C('积极参加批林整风，写揭发材料','组织会认可；但会伤到身边的人。',{chk:{sk:'prop',st:'loy',dc:12},win:{inf:5,loy:5},cost:{coh:-6}}),
+ C('借批“极左”之机，推动恢复生产秩序','周恩来正在批判极左思潮，这是一个窗口；但风向可能再变。',{chk:{sk:'admin',st:'eco',dc:13},side:'R',win:{eco:7,adm:4,top:4},cost:{risk:4},fix:{line:-10}})],pre:()=>{if(S.flags.lin)apply({risk:25,dirt:2},1,'与林彪系统有牵连')}},
+{y:1972,id:'k1972',t:'尼克松来了',b:()=>'2月尼克松访华，《上海公报》发表。报纸口径一夜之间变化，“解放干部”的步伐也在加快。广交会的外商明显增多，引进成套设备的“四三方案”正在酝酿。',ch:[
+ C('推动本地对外贸易与外宾接待工作','赶上外交转向的窗口；但“崇洋媚外”的批评随时可能出现。',{chk:{sk:'diplo',st:'intl',dc:13},side:'R',win:{intl:8,eco:5,pc:3},cost:{risk:4}}),
+ C('为被打倒的老领导写证明材料，帮助其“解放”','恩情会被记住；但站队过早有风险。',{chk:{sk:'party',st:'leg',dc:12},win:{coh:8,npc:{p:{trust:20,power:15}}},cost:{risk:5,pc:-3}}),
+ C('警惕“右倾回潮”，坚持原有口径','在激进派那里加分；但逆风。',{side:'L',chk:{sk:'prop',st:'inf',dc:13},win:{inf:5},cost:{eco:-2},fix:{line:10,rad:8}})]},
+{y:1973,id:'k1973',t:'十大前后的两股力量',b:()=>'邓小平复出任副总理，十大上王洪文成为中央副主席。一边是老干部回到岗位，一边是中央新贵的上升。白明哲来约稿，常建国暗示组织部门正在为后备干部摸底。',ch:[
+ C('向中央新贵靠拢，为他们的理论文章造势','眼下升得快；但这是在1976年之后最危险的标签。',{chk:{sk:'prop',st:'inf',dc:12},side:'L',win:{inf:8,pc:7,npc:{w:{trust:15}}},cost:{risk:3},fix:{rad:20,line:15}}),
+ C('协助老干部恢复工作，整顿本地班子','积累务实派人脉；但下一轮运动可能被翻旧账。',{chk:{sk:'party',st:'adm',dc:13},side:'R',win:{coh:8,adm:5,npc:{p:{trust:10}}},cost:{risk:5},fix:{line:-10}}),
+ C('只抓本地生产，不参与中央的事','稳中求进。',{chk:{sk:'admin',st:'eco',dc:11},win:{eco:6,ri:4},cost:{inf:-2}})]},
+{y:1974,id:'k1974',t:'批林批孔',b:()=>'“批林批孔”运动展开，各单位要组织大批判。内部有人说矛头另有所指。工厂停工、派性复燃，本地生产指标难以完成。',ch:[
+ C('积极组织大批判，撰写署名文章','顺风；但文章会留在报纸上。',{chk:{sk:'prop',st:'inf',dc:11},side:'L',win:{inf:7,pc:5},cost:{eco:-3},fix:{rad:15,line:15}}),
+ C('应付批判，暗中保生产','政绩保住了；被抓住就是“以生产压革命”。',{chk:{sk:'admin',st:'adm',dc:14},side:'R',win:{eco:6,ri:5},cost:{risk:7}}),
+ C('称病休养，暂避风头','风险下降；但影响力也会下降。',{win:{risk:-5},cost:{inf:-6,pc:-2}})]},
+{y:1975,id:'k1975',t:'全面整顿',b:()=>'四届人大重申“四个现代化”，邓小平主持中央日常工作，铁路、钢铁、军队全面整顿，“要安定团结”。整顿就意味着要拿派性头头开刀。',ch:[
+ C('坚决执行整顿，调整派性班子','成效会立竿见影；但年底风向可能逆转。',{chk:{sk:'admin',st:'adm',dc:13},side:'R',win:{eco:9,adm:6,ri:6,rs:6},cost:{risk:6,npc:{z:{threat:20,trust:-20}}},fix:{line:-15}}),
+ C('有保留地执行，两头不得罪','收益有限，也不会被追究。',{win:{eco:3},cost:{pc:-1}}),
+ C('抵制整顿，批“唯生产力论”','激进派会记住你；生产会受损。',{side:'L',win:{inf:5},cost:{eco:-6,rs:-4},fix:{rad:12,line:12}})]},
+{y:1976,id:'k1976',t:'天翻地覆的一年',b:()=>'1月周恩来逝世；清明前后天安门广场悼念活动被定性，邓小平再次被撤职；7月唐山大地震；9月毛泽东逝世；10月“四人帮”被隔离审查。每一个月份都要求你作出不同的表态。',ch:[
+ C('十月之后坚决拥护中央，积极揭批“四人帮”','站在新中央一边；但如果你过去的言论太“左”，表态反而会被追问。',{chk:{sk:'party',st:'loy',dc:11},win:{loy:8,inf:5},cost:{}, fix:{line:-25}}),
+ C('组织支援唐山抗震救灾','群众与上级都会看见；但政治上不加分。',{chk:{sk:'admin',st:'adm',dc:11},win:{min:8,sta:4},cost:{pc:-3}}),
+ C('观望到底，等局势明朗','不犯错，也不得分。',{win:{risk:-2},cost:{inf:-4}})],pre:()=>{}},
+{y:1977,id:'k1977',t:'揭批查与恢复高考',b:()=>`十一大宣布文革结束，“揭批查”运动层层展开，专案组开始翻看过去十年的大字报、发言记录与报纸。${S.v.rad>30?'你的名字出现在几份材料里。':''}与此同时，高考恢复，落实知识分子政策成为新的政绩。`,ch:[
+ C('主动检讨过去的错误言行','如果你有包袱，这能大幅减轻清查；但影响力受损。',{win:{},cost:{inf:-5,pc:-3},after:'confess'}),
+ C('推动本地恢复高考、落实知识分子政策','新时期的政绩；苏敬之这样的人会感激你。',{chk:{sk:'admin',st:'adm',dc:12},side:'R',win:{min:6,leg:5,npc:{s:{trust:15}}},cost:{pc:-2},fix:{line:-10}}),
+ C('积极参与揭批，清理“帮派体系”','组织会认可；但也会树敌。',{chk:{sk:'intel',st:'loy',dc:12},win:{loy:6,inf:5},cost:{coh:-4,npc:{z:{threat:20}}}})],pre:()=>{if(S.v.rad>20)apply({risk:Math.round(S.v.rad/2)},1,'揭批查：过去的激进言行被翻出')}},
+{y:1978,id:'k1978',t:'真理标准问题讨论',b:()=>'《光明日报》发表《实践是检验真理的唯一标准》，引发轩然大波。“两个凡是”与“实践标准”之间，每个省都要表态。年底十一届三中全会召开，平反冤假错案的申诉材料堆满办公桌。',ch:[
+ C('公开支持“实践是检验真理的唯一标准”','站在历史转折的正确一侧；年中表态仍有风险。',{chk:{sk:'prop',st:'inf',dc:12},side:'R',win:{inf:8,leg:6,top:6},cost:{risk:4},fix:{line:-20}}),
+ C('坚持“两个凡是”口径','眼下稳妥；一年后就是包袱。',{side:'L',win:{loy:3},cost:{},fix:{line:15,rad:5}}),
+ C('大力推动本地平反冤假错案','老干部与知识分子会感激你；工作量巨大。',{chk:{sk:'party',st:'leg',dc:12},win:{coh:8,min:5,leg:4,npc:{p:{trust:15,power:20}}},cost:{pc:-4}})]},
+{y:1979,id:'k1979',t:'包产到户：要不要试',b:()=>'南方边境的战事刚刚结束。安徽小岗村“大包干”的消息传开，本地一些生产队偷偷效仿。上面没有明确说可以，也没有明确说不可以。',ch:[
+ C('支持试点，替基层担下风险','做成了就是改革先锋；做砸了就是“破坏集体经济”。',{chk:{sk:'econ',st:'eco',dc:13},side:'R',win:{eco:9,min:7,rg:10,top:5},cost:{risk:7},fix:{line:-15,st:['试点争议',2,'包产到户试点引发争议',0,1]}}),
+ C('动员支前，做好拥军优属','军队和组织的认可；对经济没有帮助。',{chk:{sk:'mil',st:'mil',dc:11},win:{mil:7,loy:4},cost:{pc:-2}}),
+ C('维持集体经营，等中央文件','不犯错；但落后于形势。',{side:'L',win:{loy:3},cost:{eco:-3,rg:-2},fix:{line:8}})]},
+{y:1980,id:'k1980',t:'特区与新老交替',b:()=>'深圳等四个经济特区设立，华国锋辞去总理职务，干部“四化”被正式提出。组织部门在物色年轻干部，常建国问你愿不愿意推荐几个人。',ch:[
+ C('申请到特区或开放口岸任职','站在改革的最前沿；风险也最大。',{chk:{sk:'econ',st:'eco',dc:13},side:'R',win:{eco:7,intl:6,pc:4},cost:{risk:5,coh:-3},fix:{line:-10}}),
+ C('推荐林晓东等年轻干部','门生会更依附你；会消耗政治资本。',{win:{coh:8,npc:{m:{power:15,loyal:10}}},cost:{pc:-5}}),
+ C('稳住本地班子，按部就班','安全。',{win:{adm:3},cost:{pc:-1}})]},
+{y:1982,id:'k1982',t:'干部离退休制度与“第三梯队”',b:()=>`十二大召开，干部离退休制度建立，老干部陆续退居二线。组织部门开始建立中青年后备干部名单（“第三梯队”）。你今年${age()}岁。`,ch:[
+ C('争取进入后备干部名单','一旦入选，晋升窗口大开；争取过程需要大量资本。',{chk:{sk:'party',st:'inf',dc:13},win:{inf:6,st:['后备干部',5,'列入后备干部名单，晋升判定+2',2]},cost:{pc:-6}}),
+ C('全力扶持门生上位','长线投资。',{win:{coh:9,npc:{m:{power:20}}},cost:{pc:-5}}),
+ C('主动让贤（年龄较大时尤其体面）','政治合法性大增，风险骤降；但决策自主大幅下降。',{win:{leg:8,risk:-10},cost:{aut:-10,inf:-4}})]},
+{y:1983,id:'k1983',t:'整党与清理“三种人”',c:()=>S.v.rad>15,b:()=>'整党开始，要求清理“三种人”（追随林彪、江青集团造反起家的人，帮派思想严重的人，打砸抢分子）。你过去的记录正在被重新审查。',ch:[
+ C('如实说明问题，接受组织处理','可能挨处分，但能翻过这一页。',{win:{risk:-15},cost:{inf:-6,pc:-5},fix:{rad:-20}}),
+ C('找关系“打招呼”，设法过关','也许能过；一旦被查出，罪加一等。',{chk:{sk:'party',st:'coh',dc:15},win:{risk:-10},cost:{exp:15,dirt:1}})]},
+{y:1984,id:'k1984',t:'城市改革',b:()=>'十二届三中全会通过《关于经济体制改革的决定》，改革重心从农村转向城市。企业承包、政企分开、价格改革摆上桌面。',ch:[
+ C('大胆推进企业承包、放权让利','经济活力上升；国企职工与老干部可能不满。',{chk:{sk:'econ',st:'eco',dc:13},side:'R',win:{eco:9,ri:8,pc:4},cost:{risk:4,sta:-2},fix:{line:-10}}),
+ C('稳妥推进，先试点后推广','稳中求进。',{chk:{sk:'admin',st:'adm',dc:11},win:{eco:5,adm:3},cost:{pc:-1}}),
+ C('警惕“资产阶级自由化”，强调思想教育','保守派会欣赏你。',{side:'L',win:{loy:4},cost:{eco:-2},fix:{line:10}})]},
+{y:1985,id:'k1985',t:'百万大裁军',c:()=>S.bg==='D'||S.unit==='部队',b:()=>'中央军委宣布裁减员额一百万，11个大军区合并为7个。你所在的系统面临撤并。',ch:[
+ C('坚决执行，做好官兵安置工作','组织信任上升；会得罪被裁的老部下。',{chk:{sk:'mil',st:'mil',dc:12},win:{loy:8,mil:4},cost:{coh:-5}}),
+ C('争取转业到地方任职','开辟新的通道；在军内的根基会变弱。',{win:{adm:6,eco:3},cost:{mil:-8}})]},
+{y:1988,id:'k1988',t:'价格闯关',b:()=>'价格改革“闯关”的消息传出后，各地出现抢购潮，通胀急剧上升。中央随即转向治理整顿。',ch:[
+ C('坚持推进价格改革','长期正确；短期民怨沸腾。',{chk:{sk:'econ',st:'eco',dc:15},side:'R',win:{eco:6},cost:{sta:-8,min:-6},fix:{line:-10}}),
+ C('主张治理整顿、平抑物价','稳定压倒一切。',{chk:{sk:'admin',st:'adm',dc:12},win:{sta:6,loy:4},cost:{eco:-3},fix:{line:8}})]},
+{y:1989,id:'k1989',t:'1989年春夏之交',b:()=>'4月胡耀邦逝世后，悼念活动演变为持续数周、波及多地的大规模学生与群众运动；5月北京宣布戒严；6月初以武力清场结束。其性质与伤亡至今存在重大分歧：官方定性先为“反革命暴乱”、后表述为“政治风波”；亲历者回忆、海外媒体与学术研究给出不同叙述与数字。本游戏并列呈现，不作单一定论。现在，你必须在本地和组织面前表态。',ch:[
+ C('坚决拥护中央决定，优先维护本地秩序','组织信任上升；民间与国际评价下降。',{chk:{sk:'party',st:'loy',dc:11},side:'L',win:{loy:10,inf:6},cost:{min:-8,intl:-6},fix:{line:20}}),
+ C('主张通过对话缓和处理','民间与国际评价上升；这在当时意味着巨大的政治风险。',{side:'R',chk:{sk:'party',st:'leg',dc:16},win:{min:6,intl:5},cost:{risk:22,loy:-10},fix:{line:-20}}),
+ C('只抓本地稳定，回避公开表态','两边都不得罪，也都不讨好。',{chk:{sk:'admin',st:'sta',dc:12},win:{sta:5},cost:{inf:-4}})]},
+{y:1992,id:'k1992',t:'南方谈话',b:()=>'年初，邓小平视察武昌、深圳、珠海、上海，强调“发展才是硬道理”。报纸一开始反应谨慎，随后风向明朗。十四大确立社会主义市场经济体制目标。',ch:[
+ C('闻风而动，大胆试、大胆闯','先行者红利；也可能埋下腐败与过热的隐患。',{chk:{sk:'econ',st:'eco',dc:12},side:'R',win:{eco:10,pc:6,ri:10},cost:{distort:5},fix:{line:-15}}),
+ C('等中央文件正式下达再动','稳妥；会错失先机。',{win:{risk:-2},cost:{eco:-2}}),
+ C('规划开发区与基础设施','长期收益可观；财政压力增大。',{chk:{sk:'admin',st:'adm',dc:12},win:{eco:7,adm:4,ri:6},cost:{rf:-6}})]},
+{y:1994,id:'k1994',t:'分税制',b:()=>'分税制改革重新划分中央与地方的财权。各省都在和中央讨价还价“基数”。',ch:[
+ C('服从大局，支持中央集中财力','中央会记住你；本地财力受损。',{win:{loy:7,top:5},cost:{rf:-8,eco:-2}}),
+ C('据理力争，为本地争取更高基数','本地干部会感谢你；中央可能不悦。',{chk:{sk:'econ',st:'inf',dc:14},win:{rf:8,coh:5},cost:{loy:-4,risk:3}})]},
+{y:1998,id:'k1998',t:'国企改革攻坚与特大洪水',b:()=>'“三年脱困”攻坚中，大批国企职工下岗分流；夏季长江等流域发生特大洪水。',ch:[
+ C('坚决推进改制，减员增效','经济指标改善；社会代价沉重。',{chk:{sk:'econ',st:'eco',dc:13},side:'R',win:{eco:9,ri:6},cost:{sta:-8,min:-6}}),
+ C('实施再就业工程，放缓改制节奏','社会稳定；改革成效有限。',{chk:{sk:'admin',st:'sta',dc:12},win:{sta:5,min:5},cost:{pc:-4,rf:-4}}),
+ C('亲赴抗洪一线','民意大涨；政策工作暂时搁置。',{win:{min:8,mil:3},cost:{pc:-2}})]},
+{y:2001,id:'k2001',t:'加入世贸组织',b:()=>'中国正式加入世贸组织，外资与出口订单涌入沿海，内陆地区也在拼命招商。',ch:[
+ C('全力招商引资，发展外向型经济','增长快；依赖外部市场。',{chk:{sk:'diplo',st:'eco',dc:12},side:'R',win:{eco:9,intl:6,ri:8},cost:{distort:4}}),
+ C('保护本地国企，稳步开放','稳妥。',{win:{sta:3},cost:{eco:-2}})]},
+{y:2003,id:'k2003',t:'非典',b:()=>'非典型肺炎疫情暴发。北京市长与卫生部长因疫情处置不力被免职，“如实报告”成为铁的纪律。',ch:[
+ C('如实上报疫情，果断处置','民意与合法性上升；短期内经济受损。',{chk:{sk:'admin',st:'adm',dc:12},win:{min:8,leg:6},cost:{eco:-3}}),
+ C('先压住消息，稳定为先','如果瞒不住，就是问责。',{chk:{sk:'intel',st:'adm',dc:17},win:{eco:2},cost:{risk:18,dirt:1}})]},
+{y:2008,id:'k2008',t:'地震、奥运与四万亿',b:()=>'5月汶川地震；8月北京奥运会；9月全球金融危机爆发，中央推出大规模刺激计划，地方融资平台迅速膨胀。',ch:[
+ C('争取大批刺激项目，大上基建','政绩与资本双丰收；债务风险留给未来。',{chk:{sk:'econ',st:'eco',dc:12},win:{eco:9,pc:6,ri:8},cost:{rf:-6,distort:6}}),
+ C('审慎控制债务，量入为出','长期看是对的；眼下落后于同僚。',{win:{leg:4,rf:5},cost:{eco:-3,pc:-3}}),
+ C('带队支援抗震救灾','民意上升。',{win:{min:8},cost:{pc:-2}})]},
+{y:2013,id:'k2013',t:'八项规定与巡视',b:()=>`八项规定出台，中央巡视组进驻各地，反腐败进入常态化。${S.v.dirt>3?'巡视组的问题线索里，似乎有与你相关的内容。':''}`,ch:[
+ C('主动清理身边问题，配合巡视','合法性上升；会伤及部分盟友。',{win:{leg:8,risk:-5},cost:{coh:-8},fix:{dirt:-2}}),
+ C('暗中护短，保住自己人','派系凝聚上升；一旦被查，后果严重。',{chk:{sk:'intel',st:'coh',dc:16},win:{coh:6},cost:{risk:12,exp:15}})],pre:()=>{if(S.v.dirt>2)apply({risk:S.v.dirt*3},1,'巡视：问题线索')}},
+{y:2018,id:'k2018',t:'贸易摩擦',b:()=>'美国对华加征关税，科技企业遭到制裁，产业链外迁的压力开始显现。',ch:[
+ C('推动本地产业链“补链强链”','长期有益；投入巨大。',{chk:{sk:'econ',st:'eco',dc:13},win:{eco:6,ri:5},cost:{rf:-5}}),
+ C('稳外贸、稳外资，加强对外沟通','国际声望上升；可能被视为“软”。',{chk:{sk:'diplo',st:'intl',dc:13},side:'R',win:{intl:7,eco:3},cost:{risk:3}})]},
+{y:2020,id:'k2020',t:'新冠疫情',b:()=>'新冠疫情暴发，防控与经济之间的平衡成为每一级干部的考题。',ch:[
+ C('严格防控，零容忍','稳定与组织信任上升；经济代价巨大。',{chk:{sk:'admin',st:'adm',dc:11},side:'L',win:{loy:6,sta:5},cost:{eco:-6,min:-2}}),
+ C('精准防控，尽量保住生产','经济受损较小；一旦出现疫情外溢，就会被问责。',{chk:{sk:'admin',st:'eco',dc:14},side:'R',win:{eco:5,min:3},cost:{risk:8}})]}];
+KEYEV.forEach(e=>EV[e.id]=e);
+
+const RAND=[
+{id:'r_letter',t:'一封群众来信',b:()=>'一封署名来信反映本地某单位干部多吃多占、欺压群众，信里点了一个与你关系不错的人。',ch:[
+ C('认真查处','民意与合法性上升；会得罪人。',{chk:{sk:'intel',st:'leg',dc:12},win:{min:6,leg:4},cost:{coh:-4}}),
+ C('压下来，私下提醒对方','保住关系；留下把柄。',{win:{coh:4},cost:{dirt:1,exp:8}})]},
+{id:'r_stat',t:'报表的诱惑',b:()=>'年底统计报表要上报，本地的产量离上级下达的指标还差一截。下面的人建议“适当调整”。',ch:[
+ C('如实上报','可能挨批评；但数据可信。',{win:{leg:3},cost:{pc:-3,inf:-2}}),
+ C('“适当调整”数字','眼前好看；失真会累积，终有一天会爆发。',{win:{pc:4,eco:3},cost:{distort:15,dirt:1}})]},
+{id:'r_mentee',c:()=>npc('m').power>10,t:'门生出事了',b:()=>'林晓东在工作中出了纰漏，被人抓住大做文章。他托人带话，希望你能说句话。',ch:[
+ C('出面保他','门生更加忠诚；你会被牵连。',{chk:{sk:'party',st:'inf',dc:13},win:{coh:6,npc:{m:{loyal:15}}},cost:{risk:6}}),
+ C('让他自己承担，按规矩办','保住自己；门生心寒。',{win:{leg:3},cost:{coh:-6,npc:{m:{loyal:-25,trust:-20}}}})]},
+{id:'r_family',t:'家里的事',b:()=>'一位亲属想借你的关系招工、调动或批条子。',ch:[
+ C('拒绝','清清白白；家里有怨言。',{win:{leg:3},cost:{coh:-2}}),
+ C('打个招呼','人情做到了；这就是把柄。',{win:{coh:3},cost:{dirt:1,exp:6}})]},
+{id:'r_accident',t:'生产事故',b:()=>'辖区一家工厂发生重大事故，造成人员伤亡。',ch:[
+ C('如实上报，追究责任','合法性上升；政绩受损。',{win:{leg:5},cost:{eco:-3,pc:-2}}),
+ C('大事化小','如果瞒得住……',{chk:{sk:'intel',st:'adm',dc:15},win:{eco:1},cost:{dirt:1,risk:6}})]},
+{id:'r_inspect',t:'上级考察组来了',b:()=>'上级考察组到本地考察干部，常建国是其中一员。',ch:[
+ C('全力准备汇报材料','给考察组留下好印象。',{chk:{sk:'party',st:'adm',dc:12},win:{inf:5,loy:4,npc:{o:{trust:12}}},cost:{pc:-2}}),
+ C('私下宴请，套近乎','见效快；但不合规矩。',{win:{npc:{o:{trust:18}},inf:3},cost:{exp:10,dirt:1}})]},
+{id:'r_rival',c:()=>npc('r').threat>30,t:'郑立功的动作',b:()=>'有人告诉你，郑立功最近在收集你过去的讲话记录。[C 传闻]',ch:[
+ C('先下手，搜集他的问题','以牙还牙；双方都更危险。',{chk:{sk:'intel',st:'inf',dc:13},win:{npc:{r:{threat:-20,power:-10}}},cost:{exp:12,risk:3}}),
+ C('主动找他谈谈，化敌为友','如果成功，少一个敌人。',{chk:{sk:'party',st:'coh',dc:14},win:{npc:{r:{threat:-25,trust:20}}},cost:{pc:-3}}),
+ C('不予理会','也许只是传闻。',{win:{},cost:{}})]},
+{id:'r_grain',c:()=>S.year<1985,t:'青黄不接',b:()=>'春荒时节，几个公社的口粮告急。调粮需要上级批准，而指标早已用完。',ch:[
+ C('先开仓再报告','群众得救；违反纪律。',{win:{min:8,rs:5},cost:{risk:7,loy:-3}}),
+ C('层层打报告，按程序办','合规；可能出事。',{chk:{sk:'admin',st:'adm',dc:13},win:{loy:3,rg:3},cost:{min:-4,rs:-3}})]},
+{id:'r_bribe',c:()=>S.year>=1985,t:'一份“心意”',b:()=>'一位老板托人送来厚礼，希望在土地审批或项目上得到关照。',ch:[
+ C('退回，并登记上交','干净；对方不悦。',{win:{leg:4},cost:{coh:-1}}),
+ C('收下','资本到手；把柄也到了别人手里。',{win:{pc:8,coh:3},cost:{dirt:3,exp:10}})]},
+{id:'r_mass',c:()=>S.year>=1990,t:'群体性事件',b:()=>'拆迁补偿纠纷引发数百人聚集，网络与外媒开始关注。',ch:[
+ C('亲自到现场对话，解决诉求','民意上升；开了“闹就给”的先例。',{chk:{sk:'admin',st:'min',dc:13},win:{min:7,rs:5},cost:{rf:-4}}),
+ C('迅速处置，控制局面','秩序恢复；民怨积累。',{chk:{sk:'intel',st:'adm',dc:11},win:{rs:5,loy:3},cost:{min:-6}})]},
+{id:'r_report',c:()=>S.v.exp>40,t:'匿名举报信',b:()=>'组织部门收到一封举报你的匿名信。常建国通知你去“说明情况”。',ch:[
+ C('坦然说明，接受调查','风险可控；暴露的事会被记下。',{chk:{sk:'party',st:'leg',dc:13},win:{risk:-5},cost:{exp:-20,inf:-3}}),
+ C('动用关系“化解”','也许能过去；也可能越描越黑。',{chk:{sk:'party',st:'coh',dc:15},win:{risk:-8},cost:{exp:10,pc:-5}})]},
+{id:'r_flood',t:'汛期',b:()=>'连日暴雨，辖区河段水位逼近警戒线。',ch:[
+ C('亲上一线指挥抗洪','民意上升。',{chk:{sk:'admin',st:'adm',dc:11},win:{min:6,rs:4},cost:{pc:-1}}),
+ C('交给下面处理','省事；一旦溃堤就要问责。',{chk:{sk:'admin',st:'adm',dc:14},win:{},cost:{risk:5,rg:-4}})]},
+{id:'r_old',t:'老战友登门',b:()=>'一位多年未见的老战友（同乡）来访，他在另一个系统已经做到相当的位置，希望和你“互相照应”。',ch:[
+ C('结成同盟','派系凝聚上升；关系也是维护成本。',{win:{coh:6,inf:3},cost:{pc:-2,exp:5}}),
+ C('保持距离','不卷入是非。',{win:{},cost:{}})]}];
+RAND.forEach(e=>EV[e.id]=e);
+
+const CHAIN={
+patronFall:{t:'老领导出事了',b:()=>`${pat().n}${S.year<1977?'被大字报点名，已经“靠边站”':'被立案审查'}，专案组正在收集材料。有人找你谈话，要你“揭发问题，划清界限”。`,ch:[
+ C('写揭发材料，划清界限','能自保；但“出卖”的名声会让门生故旧寒心。',{win:{risk:-12,loy:4},cost:{coh:-12,leg:-4,npc:{p:{trust:-40,loyal:-40}}},fix:{dirt:1}}),
+ C('实事求是，只谈工作关系，不编造','能保住名声；风险会上升。',{chk:{sk:'party',st:'leg',dc:13},win:{leg:5,coh:4,npc:{p:{trust:15}}},cost:{risk:9}}),
+ C('暗中照顾老领导家属','老领导一旦复出，会记一辈子；暴露风险很大。',{win:{coh:8,npc:{p:{trust:25,loyal:25}}},cost:{risk:7,exp:15}})]},
+patronBack:{t:'老领导复出',b:()=>`${pat().n}恢复了工作，正在重新组班子。他会怎么看待你这些年的表现？`,ch:[
+ C('登门拜访，汇报工作','重新接上关系。',{chk:{sk:'party',st:'coh',dc:11},win:{npc:{p:{trust:15}},inf:4},cost:{pc:-2}}),
+ C('保持距离，避免“拉山头”的议论','稳妥。',{win:{leg:2},cost:{npc:{p:{trust:-5}}}})]},
+dataBust:{t:'数据虚报露了馅',b:()=>'上级核查组发现本地多年的统计数据与实际严重不符，账面繁荣下掩盖着真实的缺口。',ch:[
+ C('承担领导责任，主动纠正','代价沉重，但能止损。',{win:{leg:3},cost:{eco:-10,pc:-6,risk:8},fix:{distort:-40}}),
+ C('把责任推给下面','也许能自保；会失去人心。',{chk:{sk:'party',st:'inf',dc:14},win:{risk:-3},cost:{coh:-10,eco:-8},fix:{distort:-30}})]},
+purge:{t:'隔离审查',b:()=>'专案组正式宣布对你进行审查。你的职务被暂停，档案袋被调走。接下来的路，只能靠过去积累的人心与信誉。',ch:[
+ C('坚持实事求是，不乱揭发他人','保住信誉，为日后复出留下余地。',{win:{leg:6,coh:5},cost:{}}),
+ C('交代所有问题以求从轻','可能减轻处理；会牵连他人。',{win:{risk:-10},cost:{coh:-10},fix:{dirt:1}})]},
+inherit:{t:'薪火：权力的交接',b:()=>`你已经${age()}岁。如果再留在台前，组织和群众都会觉得不合常理。是时候安排一位继承人，把政治遗产交出去了。`,ch:[]}};
+for(const[k,e]of Object.entries(CHAIN)){e.id='c_'+k;EV[e.id]=e}
+
+const AFTER={clearLin:t=>{if(S.flags.lin){apply({risk:-15},1,'主动说清问题');delete S.flags.lin}},confess:t=>{apply({risk:-Math.round(S.v.rad/2),rad:-15},1,'主动检讨')}};
+
+/* ========== 行动 ========== */
+const sideL=()=>axis(S.year)[0],sideR=()=>axis(S.year)[1];
+function ACTS(){
+ const low=['靠边站','被审查','下放'].includes(S.life);
+ const a=[];
+ if(low){
+  a.push({id:'sed',n:'沉淀：读书、调研、维护关系',ap:1,fav:[],d:'低谷期不能操作重大事务，但可以积累复出的资本。',opts:[
+   C('系统读书，写学习笔记','沉淀点+1，政治合法性+2。',{win:{sed:1,leg:2},cost:{}}),
+   C('下到基层，做扎实调研','沉淀点+1，民意+3。',{win:{sed:1,min:3},cost:{}}),
+   C('悄悄维护老关系','沉淀点+1，派系凝聚+4；暴露度上升。',{win:{sed:1,coh:4},cost:{exp:6}})]});
+  return a;
+ }
+ a.push({id:'neican',n:'调查研究·写内参',ap:1,fav:['夏','秋'],d:'深入基层写调研报告并上报。契合高层意图可获赏识，触碰逆鳞会招致打击。',opts:[
+  C('如实反映基层真实问题','可能被高层赏识；会得罪报喜的人，路线不合时风险大。',{chk:{sk:S.unit==='人民公社'?'econ':'admin',st:'eco',dc:13},side:'R',win:{top:8,inf:5,pc:4,leg:3},cost:{risk:5,exp:4}}),
+  C('总结本地经验，以报喜为主','稳妥加分；助长数据失真。',{win:{pc:3,loy:3},cost:{distort:6}})]});
+ a.push({id:'org',n:'组织运作·人事布局',ap:1,fav:['冬'],d:'在干部考察和人事调整中安插亲信、排挤异己，或与组织部门交换利益。冬季年终人事窗口更有效。',opts:[
+  C('保举门生、安插亲信','派系与控制力上升；消耗资本，暴露度上升。',{chk:{sk:'party',st:'inf',dc:12},win:{coh:8,adm:4,npc:{m:{power:10,loyal:6}}},cost:{pc:-5,risk:3,exp:5}}),
+  C('与组织部门交换意见，争取好评','组织信任上升；需要付出资本。',{chk:{sk:'party',st:'loy',dc:11},win:{loy:6,inf:4,npc:{o:{trust:10}}},cost:{pc:-6}}),
+  C('排挤竞争对手（消耗2行动点）','打压郑立功；暴露度与风险显著上升。',{ap:2,chk:{sk:'party',st:'inf',dc:15},tags:'intel',win:{adm:5,pc:3,npc:{r:{power:-18,threat:-15}}},cost:{risk:7,exp:15,npc:{r:{trust:-25}}}})]});
+ a.push({id:'line',n:'路线表态·舆论造势',ap:1,fav:['秋'],d:'在关键节点发表署名文章、召开现场会或控制宣传口径。站对风口收益巨大，站错万劫不复。',opts:[
+  C(`署名文章：强调“${sideL()}”`,'表态鲜明，影响力上升；立场会被记录。',{chk:{sk:'prop',st:'inf',dc:12},side:'L',win:{inf:8,pc:6},cost:{risk:4,min:-2},fix:{line:15,rad:S.year<1977?8:0}}),
+  C(`署名文章：强调“${sideR()}”`,'表态鲜明，影响力上升；立场会被记录。',{chk:{sk:'prop',st:'inf',dc:12},side:'R',win:{inf:8,pc:6},cost:{risk:4},fix:{line:-15}}),
+  C('召开现场会，推广本地典型','声望上升；消耗资本，有夸大之嫌。',{chk:{sk:'prop',st:'adm',dc:12},win:{min:5,inf:4,eco:2},cost:{pc:-4,distort:4}})]});
+ a.push({id:'gov',n:'务实治理·经济调控',ap:1,fav:['春'],d:'抓生产、保粮食、搞建设、调财政，用政绩筑牢护城河。春季开展试点更有效。',opts:[
+  C('抓生产、保粮食','经济与粮食改善；资本消耗不大。',{chk:{sk:'admin',st:'adm',dc:11},win:{eco:6,sta:3,rg:6,ri:3},cost:{pc:-2}}),
+  C('民生与社会事业','民意与稳定上升；需要财政投入。',{chk:{sk:'admin',st:'min',dc:11},win:{min:6,sta:4,rs:5},cost:{pc:-3,rf:-4}}),
+  C('上马大型建设项目（消耗2行动点）','政绩显著；财政紧张，可能埋下隐患。',{ap:2,chk:{sk:'econ',st:'eco',dc:14},win:{eco:10,adm:5,pc:5,ri:10},cost:{rf:-8,distort:4}}),
+  C('冬季：争取年度预算','冬季经济工作会议窗口，财政改善。',{qreq:'冬',chk:{sk:'econ',st:'inf',dc:12},win:{rf:10,adm:3},cost:{pc:-3}})]});
+ const tgt=S.npcs.filter(n=>!n.fallen&&n.id!=='m').map(n=>n.id);
+ if(tgt.length)a.push({id:'net',n:'纵横捭阖·秘密联络',ap:1,fav:[],d:'与其他派系人物非正式接触、缔结临时同盟或搜集把柄。每次都会累积暴露度。',target:tgt,opts:[
+  C('非正式接触，建立联系','目标对你的信任上升；暴露度上升。',{chk:{sk:'party',st:'coh',dc:11},tags:'intel',win:{coh:3,npc:{$:{trust:14,loyal:8}}},cost:{pc:-2,exp:8}}),
+  C('搜集对方把柄','对方对你的威胁下降；暴露度大幅上升。',{chk:{sk:'intel',st:'inf',dc:14},tags:'intel',win:{npc:{$:{threat:-20,power:-6}}},cost:{exp:15,risk:2}})]});
+ if(S.rank>=6)a.push({id:'nat',n:'推动国策（可能产生历史分歧）',ap:2,fav:['秋','冬'],d:'进入决策层后，你的选择可以撬动国运，并产生架空历史分歧节点。',opts:[
+  C('提前或扩大对外开放与市场化试点','增长加快；路线风险上升。',{chk:{sk:'econ',st:'inf',dc:15},side:'R',win:{eco:6,intl:5},cost:{risk:8},nat:1,wind:-10,div:'玩家推动对外开放与市场化提前或扩大'}),
+  C('强化集中统一与政治纪律','秩序与组织信任上升；活力下降。',{chk:{sk:'party',st:'inf',dc:14},side:'L',win:{loy:6,sta:5},cost:{min:-3},nat:-.5,wind:10,div:'玩家推动加强集中统一与政治管控'}),
+  C('优先农业与民生，压缩重工业与基建','民生改善；军工与重工业放缓。',{chk:{sk:'econ',st:'eco',dc:14},win:{min:7,sta:4},cost:{mil:-5},nat:.3,div:'玩家推动国家投资由重工业转向农业与民生'}),
+  C('加大国防与军工投入','军队信任与安全上升；经济承压。',{chk:{sk:'mil',st:'mil',dc:13},win:{mil:10},cost:{eco:-4},nat:-.6,div:'玩家推动国防投入大幅增加'})]});
+ if(age()>=62)a.push({id:'heir',n:'薪火传承：安排继承人',ap:2,fav:[],d:'退居二线、幕后影响，把政治遗产交给门生或家族子弟。继承人会继承你五到七成的人脉与声望。',opts:[C('启动交接','将打开继承人设定。',{after:'heir'})]});
+ a.push({id:'custom',n:'自定义微操指令',ap:1,fav:[],d:'写下你想做的事，选择其性质与力度，由系统判定。',custom:1});
+ return a;
+}
+
+/* ========== 新游戏 ========== */
+function newGame(f){
+ S0weak=f.weak;
+ const b=BG[f.bg],c=CITY[f.city],u=UNITS[f.unit];
+ S={ver:1,diff:f.diff,bg:f.bg,city:f.city,unit:f.unit,name:f.name,birth:+f.birth,home:f.home,edu:f.edu,orig:f.orig,weak:f.weak,gen:1,
+  year:1966,rank:Math.min(2,u.rk+(+f.birth<=1930&&f.bg!=='F'?1:0)),yir:0,life:'稳定',
+  v:{pc:20,coh:20,risk:20,exp:0,dirt:0,top:0,line:b.line,rad:0,distort:10,sed:0},
+  sk:{party:0,admin:0,econ:0,mil:0,prop:0,diplo:0,intel:0},xp:{},tal:[],pend:[],sts:[],flags:{},
+  rg:{rg:c.eco[0],ri:c.eco[1],rf:c.eco[2],rs:c.eco[3]},npcs:[],divs:[],hist:[],miles:[],career:[],notes:[],ledger:[],archive:[],natMod:0,windMod:0,report:null};
+ CORE.forEach(k=>S.v[k]=20);
+ S.sk[f.sk1]=2;S.sk[f.sk2]=Math.max(S.sk[f.sk2],1);
+ if(b.sk)S.sk[b.sk]=Math.max(S.sk[b.sk],1);
+ const adj=[];
+ const ap=(e,w)=>{for(const[k,v]of Object.entries(e)){if(k in S.v)S.v[k]=clamp(S.v[k]+v,k==='line'?-100:0,100)}adj.push(w+'：'+Object.entries(e).map(([k,v])=>(L[k]||k)+(v>0?'+':'')+v).join('，'))};
+ ap(b.eff,'政治背景「'+b.n+'」');ap(c.eff,'所在城市「'+c.n+'」');ap({risk:c.r-5},'城市风险');
+ if(WEAK[f.weak])ap(WEAK[f.weak].eff,'弱点「'+f.weak+'」');
+ const og={'工人':{loy:3,risk:-3},'贫下中农':{loy:3,min:2,risk:-3},'革命干部':{inf:3,risk:-2},'革命军人':{mil:4,risk:-2},'职员':{adm:2,risk:2},'小资产阶级':{risk:5,intl:1},'其他（成分复杂）':{risk:9,dirt:1}}[f.orig]||{};
+ ap(og,'家庭出身「'+f.orig+'」');
+ if(f.edu==='大学'||f.edu==='研究生')ap({eco:2,adm:1,risk:2},'学历「'+f.edu+'」');
+ S.adj=adj;
+ S.npcs=makeNpcs(f.bg);
+ if(f.weak==='人脉单薄')S.npcs[0].trust=40;
+ const joinY=Math.min(1965,Math.max(+f.birth+18,f.bg==='D'?1945:1949+rnd(6)));
+ S.file={join:joinY,intro:S.npcs[0].n+'（虚构）',work:`${Math.max(+f.birth+17,1946)}年参加工作；${1966-Math.max(+f.birth+17,1946)>8?'历经土改、合作化与“反右”“四清”等运动':'经历“四清”运动'}`,review:f.orig==='其他（成分复杂）'||f.weak==='家庭历史问题'?'1957年、1964年两次接受政治审查，结论“一般历史问题”':'无重大审查记录',rel:f.weak==='海外关系'?'有亲属在香港或南洋，有通信往来':'社会关系清楚'};
+ S.career.push([1966,title()]);
+ startYear();
+}
+
+/* ========== 年度流程 ========== */
+function apFor(){
+ let ap={靠边站:2,被审查:1,下放:2}[S.life]??3;
+ if(S.weak==='健康欠佳'&&Math.random()<.12){ap--;note('健康欠佳：本年度少一点行动点。')}
+ if(age()>=75)ap--;
+ return Math.max(1,ap);
+}
+function startYear(){
+ S.ap=apFor();S.apMax=S.ap;S.qUse={春:0,夏:0,秋:0,冬:0};S.events=[];S.done=[];S.ledger=[];S.acts=[];S.notes=S.notes||[];
+ const k=KEYEV.find(e=>e.y===S.year&&(!e.c||e.c()));
+ if(k){if(k.pre)k.pre();S.events.push(k.id)}
+ if(S.chain&&S.chain.length)S.events.push(...S.chain.splice(0));
+ S.chain=[];
+ if(Math.random()<(k?.45:.75)){const pool=RAND.filter(e=>!e.c||e.c());if(pool.length)S.events.push(pick(pool).id)}
+ if(age()>=82&&!S.events.includes('c_inherit'))S.events.push('c_inherit');
+ S.phase=S.events.length?'event':'act';
+ save();
+}
+function settle(){
+ const y=S.year,lines=[];
+ const w=wind(y);
+ // 人物自主行动
+ for(const n of S.npcs){
+  if(n.fallen){
+   if((WINDOWS.has(y)||y>1985)&&Math.abs(n.line-w)<70&&Math.random()<.45){n.fallen=0;n.power=40;if(n.id==='p'){S.chain.push('c_patronBack');lines.push(['B',`${n.n}有复出迹象。`])}}
+   continue}
+  const match=1-Math.abs(n.line-w)/100;
+  n.power=clamp(Math.round(n.power+match*8-4+(40-n.power)*.1+(rnd(7)-3)*VOL(y)-(VOL(y)>=.9&&Math.abs(n.line-w)>80?12:0)));
+  if(n.id==='z'&&y>=1977)n.power=clamp(n.power-12);
+  if(n.power<15&&n.id!=='m'){n.fallen=1;if(n.id==='p'){S.chain.push('c_patronFall');lines.push(['B',`${n.n}的处境急转直下。`])}else lines.push(['C',`听说${n.n}失势了。`])}
+  if(n.id==='r'&&n.threat>25&&Math.random()<n.threat/200){S.v.dirt=clamp(S.v.dirt+1,0,20);lines.push(['C','有人看见郑立功常往组织部门跑。'])}
+  if(n.id==='r'&&Math.random()<.4)n.threat=clamp(n.threat+3);
+  if(n.trust>60&&n.id!=='r'&&Math.random()<.3)n.loyal=clamp(n.loyal+3);
+ }
+ // 风向与风险
+ const vol=VOL(y),dist=Math.abs(S.v.line-w);
+ const low=['被审查','下放','靠边站'].includes(S.life);
+ let dr=low?-10:Math.round(vol*(dist/12-3.5)+S.v.dirt*.4+S.v.exp/25-(pat()&&!pat().fallen&&pat().trust>=50?2:0)-2-S.v.risk*(vol<.9?.18:.08));
+ if(S.weak==='海外关系'&&y<1977)dr+=2;
+ if(S.diff==='硬核')dr+=1;if(S.diff==='史实')dr-=1;
+ apply({risk:dr},1,dr>0?'路线与风向不合、把柄与暴露':'风向有利、有人庇护');
+ apply({top:Math.round((40-dist)/20)},1,'高层对你的路线观感');
+ // 地区经济
+ const g=interp(GDP,Math.min(y,2025))/3;
+ apply({ri:Math.round(g/2+(S.v.eco-40)/15),rg:Math.round((S.v.eco-40)/20+(y>=1979&&y<1985?2:0)),rf:Math.round(g/3-1),rs:Math.round((S.v.sta-40)/12-(vol>.9?2:0))},1,'年度经济运行');
+ apply({eco:Math.round((S.rg.ri+S.rg.rg-110)/25),sta:Math.round((S.rg.rs-50)/15)},1,'辖区实绩反馈');
+ // 政治资本
+ const up=Math.round(S.rank*.8+S.npcs.filter(n=>n.loyal>50&&!n.fallen).length);
+ const inc=Math.round(PCBASE[S.rank]+S.v.coh/12+(S.v.eco-30)/12-up);
+ apply({pc:inc},1,`年度政治资本结算（职级基础${PCBASE[S.rank]}，维持成本${up}）`);
+ // 衰减与天赋（政绩与人情都会随时间消退）
+ apply({exp:-8,coh:S.v.coh>40?-2:0,dirt:(low||Math.random()<.5)?-1:0},1,'时间流逝');
+ for(const k of CORE){const d=Math.round((35-S.v[k])*.1);if(d)apply({[k]:d},1,'人走茶凉、政绩消退')}
+ for(const t of S.tal)if(t.a){const a={...t.a};if(t.n==='外事干才'&&y<1977)a.risk=(a.risk||0)+2;apply(a,1,'天赋「'+t.n+'」')}
+ S.sts.forEach(s=>s.y--);S.sts=S.sts.filter(s=>s.y>0);
+ // 数据造假
+ if(S.v.distort>55&&Math.random()<.35)S.chain.push('c_dataBust');
+ // 生命状态
+ S.yir++;
+ let ev='';
+ if(S.v.risk>=100&&S.life!=='被审查'){
+  const drop=vol>.9?2:1;S.rank=Math.max(0,S.rank-drop);S.life='被审查';S.yir=0;S.v.risk=55;S.v.pc=Math.round(S.v.pc/3);
+  addSt('被审查',2,'职务暂停，行动点大减',-2,1);S.chain.push('c_purge');ev=`风险值达到100，你被隔离审查，职级降至${RANKS[S.rank]}。`;
+ }else if(S.life==='被审查'&&S.yir>=2){S.life='下放';ev='审查告一段落，你被下放基层劳动或任闲职。'}
+ else if(trust()<20&&!['被审查','下放','靠边站'].includes(S.life)){S.life='靠边站';S.yir=0;ev='组织信任低于20，你被“靠边站”，挂职闲置。'}
+ else if(['靠边站','下放'].includes(S.life)){
+  const sponsor=S.npcs.some(n=>!n.fallen&&n.trust>=45&&n.power>=30);
+  const win=WINDOWS.has(y)||y>1985&&Math.random()<.35;
+  if(win&&(sponsor||S.v.sed>=3)&&S.v.dirt<15&&S.yir>=1){S.life='复出';S.yir=0;S.v.sed=0;S.v.risk=clamp(S.v.risk-15);apply({loy:8,leg:5},1,'复出');ev='历史窗口出现，有人推荐，你恢复了工作。';S.miles.push([y,'复出'])}
+ }else{
+  // 晋升
+  const cw=CONGRESS.includes(y)||WINDOWS.has(y)||Math.random()<.3;
+  const sponsor=S.npcs.filter(n=>!n.fallen&&n.trust>=45&&n.power>=30).sort((a,b)=>b.power-a.power)[0]||(trust()>=50+S.rank*5?{n:'组织部门'}:null);
+  const ok=S.rank<7&&S.yir>=MINY[S.rank]&&trust()>=30+S.rank*6&&S.v.pc>=10+S.rank*5&&S.v.dirt<8+S.rank&&sponsor;
+  if(cw&&ok){
+   const bonus=S.sts.some(s=>s.n==='后备干部')?2:0;
+   const d=2+rnd(10)+rnd(10)+(trust()-40)/8+(S.v.top)/12+bonus+(S.v.inf-40)/10;
+   if(d>=12+S.rank*1.3){S.v.pc-=8+S.rank*4;S.rank++;S.yir=0;S.life='上升';ev=`组织考察通过，经${sponsor.n}推荐，你晋升为${RANKS[S.rank]}，任${title()}。`;S.career.push([y,title()]);
+    const M={3:'进入厅局级领导岗位',4:'进入省部级领导班子',5:'主政一方',6:'进入中央政治局，参与中央决策',7:'进入最高决策层'};if(M[S.rank])S.miles.push([y,M[S.rank]])}
+   else{ev='今年有晋升窗口，组织考察后你未能入选。';S.life='观望'}
+  }else if(S.life==='上升'||S.life==='复出')S.life='稳定';
+ }
+ if(ev)note(ev);
+ // 档案
+ const sum={};for(const[k,d]of S.ledger)sum[k]=(sum[k]||0)+d;
+ S.report={y,sum,why:S.ledger.slice(),notes:S.notes.slice(),lines,done:S.done.slice(),acts:S.acts.slice()};
+ S.hist.push({y,real:YR[y]?.d||'（模拟推演）',mine:[...S.done.map(d=>'事件：'+d.t+' → '+d.c+'（'+d.r+'）'),...S.acts.map(a=>'行动：'+a)],rank:RANKS[S.rank],title:title(),risk:S.v.risk,line:S.v.line});
+ if(y%5===0)S.archive.push({y,t:`${y}年五年卷宗`,b:`职务：${title()}（${RANKS[S.rank]}）｜状态：${S.life}｜政治资本${S.v.pc}｜组织信任${trust()}｜社会声望${rep()}｜风险${S.v.risk}｜路线立场${S.v.line>0?'偏“'+axis(y)[0]+'”':'偏“'+axis(y)[1]+'”'}｜分歧节点${S.divs.length}个`});
+ if(y%10===0)S.archive.push({y,t:`${y}年时代总览`,b:`时代：${ERA(y)}。${YR[y]?.d||''}`});
+ S.notes=[];
+ S.year++;
+ startYear();
+ modal={type:'report'};
+ render();
+}
+
+/* ========== 交互 ========== */
+function chooseEvent(i,ci){
+ const ev=EV[S.events[i]],c=ev.ch[ci],fromL=S.ledger.length,fromN=S.notes.length;
+ const tier=resolve(c,ev.t);
+ S.done.push({t:ev.t,c:c.l,r:c.chk?TIER[tier]:'执行'});
+ S.events.splice(i,1);
+ if(!S.events.length)S.phase='act';
+ save();
+ modal={type:'result',t:ev.t,c:c.l,tier:c.chk?tier:-1,from:fromL,nf:fromN};
+ render();
+}
+function doAct(aid,oi){
+ const a=ACTS().find(x=>x.id===aid);if(!a)return;
+ const o=a.custom?customOpt():a.opts[oi];if(!o)return;
+ const cost=o.ap||a.ap,q=($(`input[name="q-${aid}"]:checked`)||{}).value||'春';
+ if(cost>S.ap)return;
+ if(o.qreq&&q!==o.qreq)return;
+ if(S.qUse[q]>=2)return;
+ if(o.after==='heir'){modal={type:'heir'};render();return}
+ let c=o;
+ if(a.target){const id=$('#tgt-'+aid)?.value||a.target[0];c=JSON.parse(JSON.stringify(o).replaceAll('"$"','"'+id+'"'));c.l=o.l+'（对象：'+npc(id).n+'）'}
+ c={...c,q:a.fav.includes(q)?1:0};
+ S.ap-=cost;S.qUse[q]++;
+ const from=S.ledger.length,nf=S.notes.length;
+ const tier=resolve(c,a.n);
+ S.acts.push(`${q}季·${a.n}：${c.l}（${c.chk?TIER[tier]:'执行'}）`);
+ if(S.ap<=0)S.phase='done';
+ if(S.ap>0&&VOL(S.year)>=.9&&Math.random()<.1){const pool=RAND.filter(e=>!e.c||e.c());S.events.push(pick(pool).id);S.phase='event';note('年内突发事件打断了你的日程。')}
+ save();
+ modal={type:'result',t:a.n,c:c.l,tier:c.chk?tier:-1,from,nf};
+ render();
+}
+function customOpt(){
+ const txt=($('#cu-t')?.value||'').trim().slice(0,60)||'一项自定义行动';
+ const k=$('#cu-k')?.value||'admin',lv=+($('#cu-l')?.value||1);
+ const base={party:{inf:5,loy:3},admin:{eco:5,adm:3},econ:{eco:6,rf:3},mil:{mil:6,loy:2},prop:{inf:5,min:2},diplo:{intl:6,eco:2},intel:{npc:{r:{threat:-10}},inf:2}}[k];
+ const win={};for(const[x,v]of Object.entries(base))win[x]=x==='npc'?v:v*lv;
+ return{l:'「'+txt+'」',chk:{sk:k,st:k==='mil'?'mil':k==='prop'?'inf':'adm',dc:9+lv*2},win,cost:{pc:-1-lv,risk:lv*2,exp:k==='intel'?10:3}};
+}
+function makeHeir(name,kind){
+ const old={n:S.name,r:S.rank};
+ S.npcs=S.npcs.filter(n=>n.id!=='p');
+ S.npcs.unshift({id:'p',n:old.n+'（你的前一身份）',fic:1,role:'退居二线的老领导·幕后',line:S.v.line,power:clamp(30+old.r*8),loyal:90,trust:90,threat:0,goal:'让自己的路线延续下去',res:'毕生积累的人脉'});
+ const k=.5+Math.random()*.2;
+ for(const x of CORE)S.v[x]=Math.round(20+(S.v[x]-20)*k);
+ S.v.coh=Math.round(20+(S.v.coh-20)*k);S.v.pc=Math.round(S.v.pc*.5);S.v.risk=25;S.v.dirt=Math.max(0,S.v.dirt-3);S.v.exp=0;S.v.rad=0;
+ S.v.line=clamp(Math.round(S.v.line*.6+rnd(41)-20),-100,100);
+ S.name=name;S.gen++;S.birth=S.year-38-rnd(6);S.rank=clamp(old.r-2,1,5);S.yir=0;S.life='稳定';
+ S.tal=[];for(const s in S.sk)S.sk[s]=Math.max(0,S.sk[s]-2);
+ S.file.intro=old.n+'（前一身份）';S.file.work=`${kind}，接续前人的政治网络`;
+ S.career.push([S.year,'第'+S.gen+'代：'+title()]);S.miles.push([S.year,`薪火传承：${old.n} → ${name}（继承约${Math.round(k*100)}%）`]);
+ S.events=S.events.filter(e=>e!=='c_inherit');if(!S.events.length)S.phase=S.ap>0?'act':'done';
+ save();modal=null;render();
+}
+
+/* ========== 渲染 ========== */
+const pct=v=>Math.max(0,Math.min(100,v));
+const bar=(l,v,c='',sfx='')=>`<div class="bar"><span>${l}</span><i><b class="${c}" style="width:${pct(v)}%"></b></i><span>${v}${sfx}</span></div>`;
+const midbar=(l,v,lab)=>{const x=pct(50+v/2);return`<div class="bar mid"><span>${l}</span><i><b class="r" style="left:${Math.min(50,x)}%;width:${Math.abs(x-50)}%"></b></i><span>${lab}</span></div>`};
+const tg=t=>`<span class="tag t${t}">${{A:'A 官方权威',B:'B 内部可靠',C:'C 传闻',D:'D 宣传口径'}[t]}</span>`;
+
+function renderTabs(){
+ const T=S?[['year','年度卷宗'],['file','档案'],['people','人物'],['world','关系'],['hist','历史对照'],['save','存档'],['rules','规则']]:[['new','开局'],['rules','规则']];
+ $('#tabs').innerHTML=T.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');
+ $('#yr').textContent=S?`${S.year}年 · ${S.name}`:'';
+}
+function sidePanel(){
+ const v=S.v;
+ return`<aside class="side">
+ <h3 style="margin-top:0">${esc(S.name)} <span class="mute">${age()}岁</span></h3>
+ <p class="mute">${esc(title())}<br>${RANKS[S.rank]} · 状态：<b>${S.life}</b>${S.gen>1?' · 第'+S.gen+'代':''}</p>
+ <div class="kpis"><div class="kpi"><small>政治资本</small><b>${v.pc}</b></div><div class="kpi r"><small>行动点</small><b>${S.ap}/${S.apMax}</b></div></div>
+ <div class="rows">${bar('组织信任',trust(),trust()<25?'r':'')}${bar('派系凝聚',v.coh)}${bar('社会声望',rep(),'g')}${bar('风险值',v.risk,'r')}</div>
+ <h3>相关指标</h3><div class="rows">${['inf','adm','mil','eco','min'].map(k=>bar(L[k].replace(/度|力|能力/g,''),v[k])).join('')}</div>
+ <h3>风向研判 <span class="tag tC">${S.rank>=3?'B 内部':'C 传闻'}</span></h3>
+ ${midbar('本年风向',fogWind(),fogWind()>0?axis(S.year)[0]:axis(S.year)[1])}
+ ${midbar('你的立场',v.line,v.line>0?axis(S.year)[0]:axis(S.year)[1])}
+ ${S.sts.length?'<h3>状态</h3>'+S.sts.map(s=>`<span class="st ${s.bad?'bad':''}" title="${esc(s.d)}">${s.n}·${s.y}年</span>`).join(''):''}
+ </aside>`;
+}
+function fogWind(){const w=wind();if(S.rank>=3||S.diff==='史实')return w;const n=((S.year*17)%5-2)*(S.diff==='硬核'?18:10);return clamp(w+n,-100,100)}
+
+function vYear(){
+ const y=S.year,r=YR[y],w=wind(),pr=S.rank;
+ const g=interp(GDP,Math.min(y,2025)),gM=Math.round((g+(S.natMod||0))*10)/10;
+ const pub=k=>clamp(Math.round(S.rg[k]+S.v.distort*.3)),inn=k=>clamp(Math.round(S.rg[k]+S.v.distort*.1));
+ const regionRows=[['rg','粮食'],['ri','工业'],['rf','财政'],['rs','社会秩序']].map(([k,n])=>`<tr><td>${n}</td><td class="n">${pub(k)}</td><td class="n">${pr>=3?inn(k):'——'}</td><td class="n">${pr>=5?S.rg[k]:'？'}</td></tr>`).join('');
+ const evs=S.events.map((id,i)=>{const e=EV[id];if(id==='c_inherit')return`<div class="card ev"><h4>${e.t}<span>D级·连锁</span></h4><p>${e.b()}</p><button class="btn" data-heir="1">安排继承人</button></div>`;
+  const lv=KEYEV.includes(e)?'S级·历史必然':id.startsWith('c_')?'D级·连锁事件':'B级·随机事件';
+  return`<div class="card ev"><h4>${e.t}<span>${lv}</span></h4><p>${KEYEV.includes(e)?tg('A'):id==='r_rival'?tg('C'):tg('B')}${e.b()}</p>${e.ch.map((c,ci)=>`<button class="opt" data-ev="${i}" data-c="${ci}"><b>${c.l}${c.chk?`<span class="odds">把握度：${odds(c.chk,c.side,c.tags)}</span>`:''}</b><small>${c.h}</small></button>`).join('')}</div>`}).join('');
+ const acts=ACTS();
+ const actH=acts.map(a=>{
+  const qsel=S.qSel?.[a.id]||(a.fav[0]||Q.find(q=>S.qUse[q]<2)||'春');
+  const qs=`<div class="qs">季度：${Q.map(q=>`<label title="${QD[q]}"><input type="radio" name="q-${a.id}" value="${q}" ${q===qsel?'checked':''} ${S.qUse[q]>=2?'disabled':''}>${q}${a.fav.includes(q)?'★':''}</label>`).join('')}</div>`;
+  const tgt=a.target?`<label class="field"><span>联络对象</span><select id="tgt-${a.id}">${a.target.map(id=>`<option value="${id}">${npc(id).n}（${npc(id).role}）</option>`).join('')}</select></label>`:'';
+  const dis=o=>S.phase!=='act'||(o.ap||a.ap)>S.ap||(o.qreq&&o.qreq!==qsel);
+  const body=a.custom?`<label class="field"><span>行动内容</span><input type="text" id="cu-t" maxlength="60" placeholder="例如：组织技术人员攻关化肥厂设备"></label><div class="grid2"><label class="field"><span>性质</span><select id="cu-k">${Object.entries(SK).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label><label class="field"><span>力度</span><select id="cu-l"><option value="1">稳妥</option><option value="2">积极</option><option value="3">冒险</option></select></label></div><button class="opt" data-act="custom" data-o="0" ${S.phase!=='act'||S.ap<1?'disabled':''}><b>执行自定义行动</b><small>力度越大，收益越高、判定越难、代价越大。</small></button>`
+   :a.opts.map((o,oi)=>`<button class="opt" data-act="${a.id}" data-o="${oi}" ${dis(o)?'disabled':''}><b>${o.l}${o.chk?`<span class="odds">把握度：${odds(o.chk,o.side,o.tags)}</span>`:''}</b><small>${o.h}${o.ap?'':''}</small></button>`).join('');
+  return`<div class="card"><h4>${a.n}<span>消耗 ${a.ap} AP${a.fav.length?' · 宜'+a.fav.join(''):''}</span></h4><p class="mute">${a.d}</p>${qs}${tgt}${body}</div>`}).join('');
+ const p=pat(),near=S.npcs.filter(n=>['p','r','m'].includes(n.id));
+ const hs=HIST.filter(h=>(h[3].includes('*')||h[3].includes(S.city))&&h[1]<=y).map(h=>{const e=[...h[4]].reverse().find(t=>t[0]<=y);const now=h[4].find(t=>t[0]===y);return now?`<li><b>${h[0]}</b>：${now[1]}</li>`:''}).join('');
+ const rpt=S.report&&S.report.y===y-1?`<details class="note"><summary>上一年度（${y-1}）结算简报</summary>${reportHTML(S.report)}</details>`:'';
+ return`<div class="doc">
+ <div class="head"><h1>年度机密卷宗</h1><p>${cnY(y)}年度 · ${ERA(y)} · 第${S.gen}代 · ${S.diff}模式</p><span class="seal">${pr>=5?'绝密':pr>=3?'机密':'内部'}</span></div><div class="star">★</div>
+ ${rpt}
+ <h2><b>一、</b>全球电讯与地缘态势</h2>
+ <p>${tg(r?'A':'C')}${r?r.i:'（'+y+'年以后为模拟推演）大国竞争与供应链重组持续，地区冲突与技术管制交织。'}</p>
+ <div class="rows">${(()=>{const gv=interp(GLOB,y);return bar('大国对抗烈度',gv[0],'r')+bar('核风险',gv[1],'r')+bar('全球经济景气',gv[2],'g')+bar('能源价格',gv[3])})()}</div><p class="mute">全球变量为模拟估算。</p>
+ <h2><b>二、</b>中南海风向与国内政局</h2>
+ <p>${tg('D')}${r?r.d:'（模拟推演）中央继续推进既定方针，围绕发展与安全的政策争论持续。'}</p>
+ ${pr>=3?`<p>${tg('B')}内参摘要：本年中央主导口径偏向“${w>0?axis(y)[0]:axis(y)[1]}”（强度约${Math.abs(w)}）。${p&&!p.fallen?p.n+'处境'+(p.power>50?'稳固':'一般')+'。':''}</p>`:`<p>${tg('C')}小道消息：${fogWind()>30?'上面的风越刮越“左”，说话要小心。':fogWind()<-30?'听说上面要“松一松”，抓经济的人吃香了。':'风向不明，大家都在观望。'}</p>`}
+ <h2><b>三、</b>国家与辖区数据简报</h2>
+ <div class="kpis"><div class="kpi"><small>GDP增速（${y<=2025?'公开统计':'模拟推演'}）</small><b>${g}%</b></div><div class="kpi"><small>本局增速（模拟）</small><b>${gM}%</b></div><div class="kpi"><small>人口（估算）</small><b>${interp(POP,y).toFixed(2)}亿</b></div><div class="kpi"><small>粮食（估算）</small><b>${interp(GRAIN,y).toFixed(2)}亿吨</b></div><div class="kpi"><small>钢产量（估算）</small><b>${Math.round(interp(STEEL,y)/100)/100}亿吨</b></div></div>
+ <p class="mute">辖区指数（0—100，模拟估算）。公开统计常有粉饰，职级越高越能看到真实情况。</p>
+ <table><thead><tr><th>${CITY[S.city].n}辖区</th><th>公开统计</th><th>内部核实</th><th>实际状况</th></tr></thead><tbody>${regionRows}</tbody></table>
+ <h2><b>四、</b>个人档案与关键人物动态</h2>
+ <p>政治资本 <b>${S.v.pc}</b> ｜ 组织信任 <b>${trust()}</b> ｜ 派系凝聚 <b>${S.v.coh}</b> ｜ 社会声望 <b>${rep()}</b> ｜ 风险值 <b class="dn">${S.v.risk}</b> ｜ 可用AP <b>${S.ap}/${S.apMax}</b></p>
+ <ul>${near.map(n=>`<li><b>${n.n}</b>（虚构·${n.role}）：${n.fallen?'已失势':n.power>55?'权势上升':n.power<25?'处境困难':'位置稳定'}；对你${n.trust>55?'颇为信任':n.trust<20?'心存戒备':'态度一般'}${n.id==='r'?'；威胁'+(pr>=3||S.tal.some(t=>t.n==='消息灵通')?n.threat:n.threat>40?'较高':'未知'):''}。</li>`).join('')}</ul>
+ ${hs?`<p class="mute">本年历史人物动态（史实简表）：</p><ul>${hs}</ul>`:''}
+ ${S.pend.length?`<div class="card"><h4>专长升级：选择天赋<span>${SK[S.pend[0]]}</span></h4>${TAL[S.pend[0]].map((t,i)=>`<button class="opt" data-tal="${i}"><b>${t.n}</b><small>${t.d}</small></button>`).join('')}</div>`:''}
+ <h2><b>五、</b>年度核心危机 / 历史节点事件</h2>
+ ${evs||'<p class="mute">本年度的事件已处理完毕。</p>'}
+ <h2><b>六、</b>决策桌：请指示</h2>
+ <p class="mute">每个季度最多安排两项行动。★ 表示该行动的有利季度。${S.phase==='event'?'<b class="dn">请先处理第五部分的事件。</b>':''}</p>
+ ${actH}
+ <h2><b>七、</b>年度结算</h2>
+ ${S.acts.length?'<ul>'+S.acts.map(a=>`<li>${esc(a)}</li>`).join('')+'</ul>':''}
+ <p><button class="btn" id="settle" ${S.phase==='event'?'disabled':''}>结束${y}年，进入年度结算</button> <span class="mute">${S.ap>0&&S.phase!=='event'?'还有 '+S.ap+' 点行动点未使用。':''}</span></p>
+ </div>${sidePanel()}`;
+}
+function reportHTML(R){
+ const keys=Object.keys(R.sum).filter(k=>R.sum[k]);
+ return`<p><b>${R.y}年度变化：</b></p><table><tbody>${keys.map(k=>`<tr><td>${L[k]||k}</td><td class="n ${HID.has(k)?'':R.sum[k]>0===(k!=='risk')?'up':'dn'}">${HID.has(k)?'？':(R.sum[k]>0?'+':'')+R.sum[k]}</td></tr>`).join('')}</tbody></table>
+ ${R.notes.length?'<p><b>要闻：</b></p><ul>'+R.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':''}
+ ${R.lines.length?'<p><b>人物动向：</b></p><ul>'+R.lines.map(([t,s])=>`<li>${tg(t)}${esc(s)}</li>`).join('')+'</ul>':''}`;
+}
+function vFile(){
+ const v=S.v,f=S.file;
+ return`<div class="doc"><div class="head"><h1>干部档案袋</h1><p>${esc(S.name)} · 第${S.gen}代 · 卷宗编号 ${S.birth}-${S.city.toUpperCase()}-${String(S.gen).padStart(2,'0')}</p></div><div class="star">★</div>
+ <table class="stack"><tbody>
+ <tr><th>姓名</th><td>${esc(S.name)}</td></tr><tr><th>出生/籍贯</th><td>${S.birth}年 · ${esc(S.home)}</td></tr><tr><th>教育</th><td>${esc(S.edu)}</td></tr>
+ <tr><th>家庭出身</th><td>${esc(S.orig)}</td></tr><tr><th>入党</th><td>${f.join}年，介绍人${esc(f.intro)}</td></tr><tr><th>工作经历</th><td>${esc(f.work)}</td></tr>
+ <tr><th>审查记录</th><td>${esc(f.review)}</td></tr><tr><th>社会关系</th><td>${esc(f.rel)}</td></tr><tr><th>政治背景</th><td>${BG[S.bg].n}</td></tr><tr><th>弱点</th><td>${esc(S.weak)}：${WEAK[S.weak]?.d||''}</td></tr>
+ </tbody></table>
+ <h2>履历</h2><ul>${S.career.map(([y,t])=>`<li>${y}年：${esc(t)}</li>`).join('')}</ul>
+ <h2>状态层指标（十一项）</h2><div class="rows">${CORE.map(k=>bar(L[k],v[k])).join('')}${bar('政治风险值',v.risk,'r')}</div>
+ <h2>行动层</h2><div class="rows">${bar('政治资本',v.pc)}${bar('组织信任',trust())}${bar('派系凝聚',v.coh)}${bar('社会声望',rep(),'g')}${bar('沉淀点',v.sed*10,'','')}</div>
+ <p class="mute">组织信任由组织忠诚、党内影响与政治合法性共同决定；社会声望由民意、经济治理与社会稳定共同决定。</p>
+ <h2>专长与天赋</h2><div class="rows">${Object.entries(SK).map(([k,n])=>bar(n,S.sk[k]*20,'',' ')).join('')}</div>
+ <p>${S.tal.length?S.tal.map(t=>`<span class="st">${t.n}</span>`).join(''):'<span class="mute">尚无天赋</span>'}</p>
+ <h2>隐藏变量（迹象）</h2>
+ <p>${S.v.exp>40?'最近总觉得有人在注意你的行踪。':'暂无异常迹象。'} ${S.v.dirt>4?'有些旧事，可能已经不只你一个人知道。':''} ${S.v.distort>40?'下面报上来的数字，好得有点不真实。':''} ${S.v.top>15?'上面似乎对你有印象。':S.v.top<-15?'上面似乎对你颇有看法。':''}</p>
+ <h2>历史评价（多维，不作胜负）</h2><div class="rows">${bar('同时代党内',Math.round((v.inf+v.loy)/2))}${bar('民众',Math.round((v.min+v.sta)/2),'g')}${bar('国际',v.intl)}${bar('后世',clamp(Math.round((v.eco+v.min+v.leg)/3-v.rad/4-v.dirt*2+10)))}</div>
+ <h2>里程碑</h2>${S.miles.length?'<ul>'+S.miles.map(([y,t])=>`<li>${y}年：${esc(t)}</li>`).join('')+'</ul>':'<p class="mute">暂无。</p>'}
+ <h2>卷宗</h2>${S.archive.length?S.archive.map(a=>`<details class="note"><summary>${a.t}</summary><p>${esc(a.b)}</p></details>`).join(''):'<p class="mute">每五年生成一次“五年卷宗”，每十年生成一次“时代总览”。</p>'}
+ <h2>初始数值调整原因</h2><ul>${(S.adj||[]).map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`;
+}
+function vPeople(){
+ const show=v=>S.rank>=3||S.tal.some(t=>t.n==='消息灵通')?v:'约'+Math.round(v/10)*10;
+ return`<div class="doc"><div class="head"><h1>人物关系档案</h1><p>标注“虚构”的为游戏中的人物；历史人物按史实简表显示</p></div><div class="star">★</div>
+ <h2>核心人物（虚构）</h2>
+ <table class="stack"><thead><tr><th>人物</th><th>身份</th><th>权势</th><th>忠诚</th><th>信任</th><th>威胁</th><th>目标与资源</th></tr></thead><tbody>
+ ${S.npcs.map(n=>`<tr><td><b>${esc(n.n)}</b>${n.fallen?' <span class="pill">失势</span>':''}</td><td>${esc(n.role)}·${n.line>30?'偏激进':n.line<-30?'偏务实':'中间'}</td><td class="n">${show(n.power)}</td><td class="n">${show(n.loyal)}</td><td class="n">${show(n.trust)}</td><td class="n">${n.id==='r'&&S.rank<3?'？':show(n.threat)}</td><td>${esc(n.goal)}；可提供：${esc(n.res)}</td></tr>`).join('')}
+ </tbody></table>
+ <p class="mute">职级达到厅局级以前，人物数值只能看到大致范围。</p>
+ <h2>历史人物（史实简表，部分细节待核）</h2>
+ <table class="stack"><thead><tr><th>姓名</th><th>生卒</th><th>${S.year}年状况</th></tr></thead><tbody>
+ ${HIST.filter(h=>h[3].includes('*')||h[3].includes(S.city)).map(h=>{const e=[...h[4]].reverse().find(t=>t[0]<=S.year);return`<tr><td>${h[0]}</td><td>${h[1]}—${h[2]}</td><td>${h[2]<S.year?'已逝世':e?e[1]:'尚未登场'}</td></tr>`}).join('')}
+ </tbody></table></div>`;
+}
+function vWorld(){
+ const y=S.year;
+ return`<div class="doc"><div class="head"><h1>国际关系面板</h1><p>${y}年 · 多维关系，均为模拟估算</p></div><div class="star">★</div>
+ <p class="mute">每对关系分为六个维度，不合并成单一“好感度”。“领土/主权争端”“历史恩怨”“第三方牵制”越高，代表越紧张。${S.rank<6?'你的职级尚不能左右外交，只能观察与建议。':''}</p>
+ <div class="grid2">${Object.entries(NAT).map(([n,kf])=>{const d=interp(kf,y);return`<div class="card"><h4>${n}</h4><div class="rows">${d.map((v,i)=>bar(DIMS[i],v,i>=3?'r':'')).join('')}</div></div>`}).join('')}</div>
+ <h2>派系结构</h2><div class="ascii">${asciiFaction()}</div></div>`;
+}
+function asciiFaction(){
+ const n=S.npcs.filter(x=>!x.fallen);
+ const L1=n.filter(x=>x.line>30).map(x=>x.n).join('、')||'—',R1=n.filter(x=>x.line<-30).map(x=>x.n).join('、')||'—',M1=n.filter(x=>Math.abs(x.line)<=30).map(x=>x.n).join('、')||'—';
+ return esc(`【${axis(S.year)[0]}】\n  ${L1}\n【中间/观望】\n  ${M1}\n【${axis(S.year)[1]}】\n  ${R1}\n\n你：${S.v.line>30?'偏'+axis(S.year)[0]:S.v.line<-30?'偏'+axis(S.year)[1]:'居中'}（${S.v.line}）`);
+}
+function vHist(){
+ return`<div class="doc"><div class="head"><h1>历史对照</h1><p>真实历史 / 本局 / 分歧编号</p></div><div class="star">★</div>
+ <h2>分歧节点</h2>${S.divs.length?'<ul>'+S.divs.map(d=>`<li><b>${d.no}</b>（${d.y}年）：${esc(d.t)}</li>`).join('')+'</ul>':'<p class="mute">尚无。职级进入决策层后，你推动的国策会在此登记为架空分歧。</p>'}
+ <h2>逐年记录</h2>${S.hist.length?[...S.hist].reverse().map(h=>`<details class="note"><summary>${h.y}年 · ${esc(h.title)}</summary><p><b>真实历史：</b>${esc(h.real)}</p><p><b>本局：</b></p><ul>${h.mine.map(m=>`<li>${esc(m)}</li>`).join('')||'<li>无重大行动</li>'}</ul><p class="mute">年末风险值 ${h.risk} · 路线立场 ${h.line}</p></details>`).join(''):'<p class="mute">完成第一个年度后开始记录。</p>'}</div>`;
+}
+function summary(){
+ const v=S.v,p=pat();
+ return`【存档摘要】${S.year}年｜${S.name}（第${S.gen}代，${age()}岁）｜${title()}（${RANKS[S.rank]}，${S.life}）｜资本${v.pc} 信任${trust()} 凝聚${v.coh} 声望${rep()} 风险${v.risk}｜庇护人：${p?p.n+(p.fallen?'（失势）':''):'无'}｜竞争者威胁：${npc('r').threat>40?'高':'中低'}｜分歧节点：${S.divs.length?S.divs.map(d=>d.no).join('、'):'无'}｜隐藏档位：暴露${v.exp>40?'高':'低'}·把柄${v.dirt>4?'多':'少'}·数据失真${v.distort>40?'高':'低'}`;
+}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+function vSave(){
+ return`<div class="doc"><div class="head"><h1>存档</h1><p>每次操作后会自动保存在本浏览器中</p></div><div class="star">★</div>
+ <h2>存档摘要</h2><p class="note">${esc(summary())}</p>
+ <h2>完整存档码</h2><p class="mute">复制下面的存档码另行保存，以后可以在任何设备上粘贴恢复。</p>
+ <textarea id="code" readonly>${enc(S)}</textarea>
+ <p><button class="btn2" id="copy">复制存档码</button> <span id="copied" class="mute"></span></p>
+ <h2>读取存档</h2><textarea id="imp" placeholder="在这里粘贴存档码"></textarea>
+ <p><button class="btn2" id="doimp">读取</button> <span id="imperr" class="dn"></span></p>
+ <h2>重新开始</h2><p><button class="btn2" id="reset">放弃当前档案，重新开局</button></p></div>`;
+}
+function vRules(){
+ return`<div class="doc"><div class="head"><h1>规则摘要</h1><p>以 1966 年为历史锚点的长期政治战略沙盘</p></div><div class="star">★</div>
+ <h2>一年一回合</h2><p>每年依次阅读：全球电讯、国内政局、数据简报、个人档案，然后先处理本年事件，再用行动点（AP，通常为3点）安排四个季度的行动，最后进入年度结算。</p>
+ <h2>判定</h2><p>有不确定性的行动按“2d10＋修正值”对比难度判定，结果分为大成功、成功、带代价的成功、失败、灾难性失败。你只能看到文字化的“把握度”，低职级时这个把握度本身也可能看错。修正值来自专长、相关指标、庇护人、风向、季度和天赋。</p>
+ <h2>风向与立场</h2><p>每年中央都有主导风向（模拟估算）。你的每次表态都会移动“公开路线立场”。立场与风向相差越大、时代越动荡，年终风险上升越多。激进言行会留下记录，在1977年“揭批查”和1983年整党时可能被翻出来。</p>
+ <h2>风险与低谷</h2><p>风险值达到100会触发隔离审查并降职；组织信任低于20会被“靠边站”。低谷期行动点减少，但可以积累沉淀点；遇到历史窗口，又有人推荐时，就能复出。</p>
+ <h2>晋升</h2><p>需要满足最短任职年限、组织信任、政治资本、档案清白、至少一位有分量的推荐人这几项条件，还要等到换届、党代会或人事调整的窗口，并通过组织考察判定。不能跳级。</p>
+ <h2>信息迷雾</h2><p>厅局级以上才能看到内参与内部核实数据，省部级以上才能看到实际状况。公开统计会因“数据失真”被粉饰，失真累积过高会爆发。</p>
+ <h2>守恒</h2><p>每个收益都以人情、风险、资源、时间或他人的反感为代价。没有零代价的高收益选项。</p>
+ <h2>薪火</h2><p>62岁以后可以主动安排继承人；82岁时强制交接。继承人接续你约五到七成的人脉与声望，但有自己的政策倾向。</p>
+ <h2>标注</h2><p>历史锚点与人物简表依据公开史料概述，部分细节待核；所有数值标为“模拟估算”；虚构人物均已标明；人物言行是模拟措辞，不是真实原话。游戏不设胜利条件。</p></div>`;
+}
+function vNew(){
+ const R=(n,o,v)=>`<label class="choice"><input type="radio" name="${n}" value="${v}" ${o.c?'checked':''}><b>${o.t}</b><small>${o.d||''}</small></label>`;
+ const yrs=[];for(let y=1925;y<=1945;y++)yrs.push(y);
+ return`<div class="doc"><div class="head"><h1>赤色年轮</h1><p>一九六六年春 · 风暴前夜 · 开局档案</p><span class="seal">内部</span></div><div class="star">★</div>
+ <p>你是一名中国共产党党员，<b>不会自然死亡</b>，但没有任何先天的政治特权。你要从一个有限的身份起步，在真实的历史约束里求生、积累、站队、治理，并为每个决定承担后果。游戏不设胜利条件，时间只会向前推进。</p>
+ <details class="note"><summary>1966年春：国内与国际背景</summary><p><b>国内</b>：1965年11月姚文元发表《评新编历史剧〈海瑞罢官〉》，2月彭真主持拟定《二月提纲》，试图把批判限制在学术范围；罗瑞卿已被停职审查。三五计划开局，“备战、备荒、为人民”，三线建设全面铺开。人口约7.4亿，粮食约2.1亿吨，钢约1500万吨（史实近似），外汇极度紧缺，生活物资依靠票证、户口与单位制。</p><p><b>国际</b>：越战升级，中国援越；中苏论战公开化；中美只在华沙保持大使级会谈；印尼“九三〇事件”后中印尼关系恶化，加纳恩克鲁玛于2月被推翻；中印边境对峙；中国1964年核试验成功；台湾当局仍占据联合国席位。</p></details>
+ <form id="nf">
+ <h2>一、难度模式</h2><div class="grid2">${R('diff',{t:'史实',d:'历史强约束，信息较完整'},'史实')}${R('diff',{t:'沙盘（默认）',d:'按全部规则运行',c:1},'沙盘')}${R('diff',{t:'硬核',d:'迷雾更重，判定更苛刻'},'硬核')}</div>
+ <h2>二、初始政治背景</h2><div class="grid2">${Object.entries(BG).map(([k,b],i)=>R('bg',{t:k+'. '+b.n,d:b.d,c:i===2},k)).join('')}</div>
+ <h2>三、初始城市</h2><div class="grid2">${Object.entries(CITY).map(([k,c],i)=>R('city',{t:c.n,d:c.d+' '+c.brief,c:i===2},k)).join('')}</div>
+ <h2>四、个人档案</h2>
+ <div class="grid2">
+ <label class="field"><span>姓名</span><input type="text" name="name" maxlength="8" value="${pick(['陈志远','林毅','周卫国','许明','杨守仁','顾怀','沈立新','韩向东'])}" required></label>
+ <label class="field"><span>出生年份</span><select name="birth">${yrs.map(y=>`<option ${y===1934?'selected':''}>${y}</option>`).join('')}</select></label>
+ <label class="field"><span>籍贯</span><input type="text" name="home" maxlength="12" value="山东烟台"></label>
+ <label class="field"><span>教育背景</span><select name="edu">${['小学','初中','高中','中专','大学','研究生'].map(e=>`<option ${e==='高中'?'selected':''}>${e}</option>`).join('')}</select></label>
+ <label class="field"><span>家庭出身</span><select name="orig">${['工人','贫下中农','革命干部','革命军人','职员','小资产阶级','其他（成分复杂）'].map(e=>`<option>${e}</option>`).join('')}</select></label>
+ <label class="field"><span>起点单位</span><select name="unit">${Object.keys(UNITS).map(u=>`<option ${u==='县级机关'?'selected':''}>${u}</option>`).join('')}</select></label>
+ </div>
+ <h2>五、专长与弱点</h2>
+ <div class="grid2">
+ <label class="field"><span>主专长（2级）</span><select name="sk1">${Object.entries(SK).map(([k,n])=>`<option value="${k}" ${k==='admin'?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label class="field"><span>副专长（1级）</span><select name="sk2">${Object.entries(SK).map(([k,n])=>`<option value="${k}" ${k==='party'?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label class="field"><span>弱点（必选）</span><select name="weak">${Object.keys(WEAK).map(w=>`<option>${w}</option>`).join('')}</select></label>
+ </div>
+ <p class="mute" id="weakd">${WEAK['海外关系'].d}</p>
+ <p id="nerr" class="dn"></p>
+ <p><button class="btn" type="submit">生成档案，进入1966年</button></p>
+ </form></div>`;
+}
+function render(){
+ renderTabs();
+ const app=$('#app');
+ if(!S&&tab!=='rules')tab='new';
+ app.className='wrap'+(S&&tab==='year'?' two':'');
+ app.innerHTML=tab==='new'?vNew():tab==='rules'?vRules():tab==='file'?vFile():tab==='people'?vPeople():tab==='world'?vWorld():tab==='hist'?vHist():tab==='save'?vSave():vYear();
+ renderModal();
+}
+function renderModal(){
+ const m=$('#modal');
+ if(!modal){m.innerHTML='';return}
+ let h='';
+ if(modal.type==='result'){
+  const ch=S.ledger.slice(modal.from),sum={};for(const[k,d]of ch)sum[k]=(sum[k]||0)+d;
+  const ks=Object.keys(sum).filter(k=>sum[k]);
+  const tx=['局面急转直下，事情办砸了，而且留下了尾巴。','事与愿违，没有达到目的。','事情办成了，但付出的代价超出预期。','事情按预期办成了。','局面比预想的还要好。'];
+  h=`<p class="mute">${esc(modal.t)}</p><h3 style="margin:0">${esc(modal.c)}</h3>${modal.tier>=0?`<div class="tier">${TIER[modal.tier]}</div><p>${tx[modal.tier]}</p>`:'<div class="tier">已执行</div>'}
+  <table><tbody>${ks.map(k=>`<tr><td>${L[k]||k}</td><td class="n ${HID.has(k)?'':(sum[k]>0)===(k!=='risk')?'up':'dn'}">${HID.has(k)?'？':(sum[k]>0?'+':'')+sum[k]}</td></tr>`).join('')||'<tr><td class="mute">没有可见的变化</td></tr>'}</tbody></table>
+  ${S.notes.slice(modal.nf||0).length?'<ul>'+S.notes.slice(modal.nf||0).map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':''}`;
+ }else if(modal.type==='report'&&S.report){h=`<div class="tier">${S.report.y}年度结算</div>${reportHTML(S.report)}<p class="mute">进入${S.year}年。${S.year<=2025?'':'此后为模拟推演。'}</p>`}
+ else if(modal.type==='heir'){h=`<div class="tier">薪火传承</div><p>选择继承人。他会继承你约五到七成的人脉与声望，但会有自己的政策倾向。你将以幕后老领导的身份留在人物表里。</p>
+  <label class="field"><span>继承人姓名</span><input type="text" id="hn" maxlength="8" value="${pick(['林晓东','陈新','周嘉','许正','杨帆','顾晨'])}"></label>
+  <label class="field"><span>关系</span><select id="hk"><option>政治门生</option><option>家族子弟</option></select></label>
+  <p><button class="btn" id="hgo">完成交接</button></p>`}
+ m.innerHTML=`<div class="mask" id="mask"><div class="modal" role="dialog" aria-modal="true">${h}<p style="text-align:right;margin-top:14px">${modal.type==='heir'?'<button class="btn2" id="mclose">取消</button>':'<button class="btn" id="mclose">继续</button>'}</p></div></div>`;
+ $('#mclose')?.focus();
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-tab]');if(!t)return;
+ if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
+ if(t.id==='mclose'){modal=null;renderModal();if(S&&S.pend.length===0&&S.phase==='done'){} return}
+ if(t.dataset.ev!==undefined){chooseEvent(+t.dataset.ev,+t.dataset.c);return}
+ if(t.dataset.act){doAct(t.dataset.act,+t.dataset.o);return}
+ if(t.dataset.heir){modal={type:'heir'};renderModal();return}
+ if(t.id==='hgo'){makeHeir(($('#hn').value||'无名').trim().slice(0,8),$('#hk').value);return}
+ if(t.dataset.tal!==undefined){const k=S.pend.shift();S.tal.push(TAL[k][+t.dataset.tal]);save();render();return}
+ if(t.id==='settle'){if(S.phase==='event')return;settle();window.scrollTo(0,0);return}
+ if(t.id==='copy'){const c=$('#code');navigator.clipboard?.writeText(c.value).then(()=>$('#copied').textContent='已复制',()=>{c.select();$('#copied').textContent='请手动复制已选中的文字'})||(c.select());return}
+ if(t.id==='doimp'){try{const o=dec($('#imp').value);if(!o||!o.year||!o.v)throw 0;S=o;save();tab='year';render()}catch(err){$('#imperr').textContent='存档码无法识别'}return}
+ if(t.id==='reset'){if(t.dataset.sure){try{localStorage.removeItem(KEY)}catch(e){}S=null;tab='new';render()}else{t.dataset.sure=1;t.textContent='再点一次确认：当前档案将被清除'}return}
+});
+document.addEventListener('change',e=>{
+ if(e.target.name&&e.target.name.startsWith('q-')){S.qSel=S.qSel||{};S.qSel[e.target.name.slice(2)]=e.target.value;const y=scrollY;render();scrollTo(0,y)}
+ if(e.target.name==='weak')$('#weakd').textContent=WEAK[e.target.value].d;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&modal.type!=='heir'){modal=null;renderModal()}});
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='nf')return;e.preventDefault();
+ const f=Object.fromEntries(new FormData(e.target));
+ f.name=(f.name||'').trim();
+ if(!f.name){$('#nerr').textContent='请填写姓名。';return}
+ if(f.sk1===f.sk2){$('#nerr').textContent='主专长与副专长不能相同。';return}
+ if(f.unit==='高校或研究所'&&!['大学','研究生'].includes(f.edu)){$('#nerr').textContent='高校或研究所起点需要大学以上学历。';return}
+ if(+f.birth>1944&&f.unit!=='高校或研究所'&&f.bg!=='F'){$('#nerr').textContent='1945年出生者在1966年仅21岁，请选择“青年干部与基层组织”背景或高校起点。';return}
+ newGame(f);tab='year';modal={type:'intro'};modal=null;render();window.scrollTo(0,0);
+});
+
+S=load();
+if(S&&!S.v)S=null;
+tab=S?'year':'new';
+render();
+window.__game={get S(){return S},settle,chooseEvent,doAct,ACTS,render};
+}
+</script>
+</body>
+</html>
